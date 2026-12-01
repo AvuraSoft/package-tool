@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Clarified error message with `pkgtool version drop` on negative components. Previous versions are not tracked, so the
+  tool cannot safely guess it.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
