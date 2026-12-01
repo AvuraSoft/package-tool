@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-02
+
 ### Fixed
 
 - Fixed a bug with editor typechecking where fields that were mutually exclusive with a top-level field would be rejected even if the top-level field was not set.
@@ -55,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `overrides` and `patches`.
 - Release builds for Windows, Linux and macOS that toolchain managers can install.
 
-[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.1.1...HEAD
+[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/AvuraSoft/package-tool/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/AvuraSoft/package-tool/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AvuraSoft/package-tool/releases/tag/v0.1.0
