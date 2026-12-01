@@ -857,7 +857,8 @@ type function fnExclusive(property: type, value: type, withProperty: type, withV
 		return value
 	end
 
-	if withValue.tag ~= "unknown" then
+	const withValueTag = withValue.tag
+	if withValueTag ~= "unknown" and withValueTag ~= "nil" then
 		print(`Property {property} is mutually exclusive with property {withProperty}.\n\z
 		Annotate property {property} as \`any\` to silence.`)
 	end
