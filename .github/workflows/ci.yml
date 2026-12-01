@@ -51,7 +51,7 @@ jobs:
           "$exe" init
           test -f default.pkg.luau
           test -f .luaurc
-          ls "$PKGTOOL_HOME"/typedefs/*/init.luau
+          ls "$PKGTOOL_HOME"/typedefs/*/config/init.luau
           config_project="$RUNNER_TEMP/smoke-config-luau"
           mkdir -p "$config_project"
           cd "$config_project"
