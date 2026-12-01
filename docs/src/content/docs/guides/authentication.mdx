@@ -1,0 +1,39 @@
+---
+title: Authentication
+description: Log in to each package manager, interactively or in CI.
+sidebar:
+  order: 1
+---
+
+import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
+
+pkgtool **doesn't store credentials**; each manager uses its own login. Since managers run non-interactively, pkgtool *can't answer login prompts*, so **log in with every manager before publishing**. In CI, give each one a token instead.
+
+<Tabs syncKey="auth-env">
+	<TabItem label="On your machine" icon="laptop">
+		Log in once with each manager and you're set:
+
+		```sh
+		wally login
+		pesde auth login
+		embr auth login
+		forest login
+		```
+	</TabItem>
+	<TabItem label="In CI" icon="setting">
+		Authenticate each manager before running `pkgtool publish`:
+
+		| Manager | How to authenticate |
+		| --- | --- |
+		| Wally | Run `wally login --token <token>`. |
+		| pesde | Run `pesde auth login --token <token>`. |
+		| Ember | Set `EMBER_TOKEN`, or use GitHub Actions OIDC. |
+		| Forest | Needs a stored `forest login`. See below. |
+
+		Keep tokens in your CI provider's secret store, **never in your workflow file**.
+	</TabItem>
+</Tabs>
+
+<Aside type="caution" title="Forest and FOREST_TOKEN">
+Forest's API tokens are **read-only** and can't publish. If `FOREST_TOKEN` is set, pkgtool stops before running Forest. Unset it and log in with `forest login` instead.
+</Aside>

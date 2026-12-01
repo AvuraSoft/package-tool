@@ -1,0 +1,62 @@
+---
+title: Quick Start
+description: Create a manifest and publish your first package.
+sidebar:
+  order: 2
+---
+
+import { Aside, CardGrid, FileTree, LinkCard, Steps } from "@astrojs/starlight/components";
+
+**Go from an existing Luau project to a published package in five steps.** You'll need pkgtool and your package managers [installed](../installation/) first.
+
+<Steps>
+
+1. **Create a manifest.** From your package's root directory, run:
+
+   ```sh
+   pkgtool init
+   ```
+
+   This writes a starter manifest, named after the directory and with the license read from `LICENSE` when pkgtool recognises it, and sets up editor type checking. Files in **bold** are created or updated:
+
+   <FileTree>
+   - **.luaurc** sets the `pkgtool` alias so `@pkgtool/config` finds the type definitions (or **.config.luau**, if your project uses one)
+   - **default.pkg.luau** your new manifest
+   - LICENSE
+   - src/
+     - init.luau
+     - …
+   </FileTree>
+
+2. **Fill it in.** In `default.pkg.luau`, replace `your-scope` with your own scope, then **uncomment a section for each manager** you publish to. Your editor flags anything missing or invalid. See [the manifest](../../manifest/overview/) for every field.
+
+3. **Log in.** pkgtool *can't answer prompts*, so log in with each manager first. See [Authentication](../../guides/authentication/), for both local and CI setups.
+
+4. **Do a dry run.** Each manager runs its own dry run, so you see exactly what would be published:
+
+   ```sh
+   pkgtool publish --dry-run
+   ```
+
+5. **Publish.**
+
+   ```sh
+   pkgtool publish
+   ```
+
+   A summary shows which managers published, failed or were skipped.
+
+</Steps>
+
+<Aside type="tip" title="Shipping the next release?" icon="star">
+Run `pkgtool version bump` (or `bump minor`, `bump major`), then publish again. See [`pkgtool version`](../../commands/version/).
+</Aside>
+
+## Next steps
+
+<CardGrid>
+	<LinkCard title="The Manifest" description="Everything you can put in a .pkg.luau file." href="../../manifest/overview/" />
+	<LinkCard title="Managers" description="How each manager's section maps to its own manifest." href="../../manifest/managers/" />
+	<LinkCard title="Authentication" description="Publish from your machine or from CI." href="../../guides/authentication/" />
+	<LinkCard title="Troubleshooting" description="Fixes for the most common problems." href="../../guides/troubleshooting/" />
+</CardGrid>

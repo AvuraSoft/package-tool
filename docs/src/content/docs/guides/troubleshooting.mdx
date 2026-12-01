@@ -1,0 +1,89 @@
+---
+title: Troubleshooting
+description: Fixes for the most common pkgtool errors and warnings.
+sidebar:
+  order: 2
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+Find the message pkgtool printed below. Not listed? [Open an issue](https://github.com/AvuraSoft/package-tool/issues) with the output of `pkgtool --version` and the command you ran.
+
+## My editor can't find `@pkgtool/config`
+
+The alias pointing your editor at the type definitions is **missing or out of date**. From your package's directory, run:
+
+```sh
+pkgtool setup
+```
+
+Then **restart luau-lsp**. This also moves the alias to a newly upgraded version's definitions. See [`pkgtool setup`](../../commands/setup/).
+
+## .luaurc already maps "pkgtool" to …
+
+*Also: `.config.luau already maps "pkgtool" to …`*
+
+Your config has a `pkgtool` alias pointing somewhere else, so pkgtool leaves it alone. To replace it:
+
+```sh
+pkgtool setup --force
+```
+
+## .luaurc could not be parsed as JSON
+
+pkgtool only edits a `.luaurc` that is **valid JSON**. Fix the syntax error (*often a trailing comma*), or add the printed alias to `"aliases"` yourself.
+
+## ".config.luau could not be parsed" or "returns a … expression instead of a table constructor"
+
+pkgtool edits `.config.luau` by finding the table it returns, so the file must be valid Luau that **returns a table constructor**, either directly (`return { ... }`) or via a top-level `local`. The same goes for its `luau` and `aliases` values. Otherwise, add the printed alias to `luau.aliases` yourself.
+
+## Both .luaurc and .config.luau exist
+
+Luau rejects a directory with both config files, and pkgtool won't pick one for you. **Merge the settings into one, delete the other**, and re-run `pkgtool setup`.
+
+## 'wally' could not be run from …
+
+*Also for `pesde`, `embr` and `forest`.*
+
+pkgtool couldn't find or run the manager's executable from your package's directory. Check that it's **installed and on your `PATH`**, and, if you used a toolchain manager, that your project's toolchain file lists it. See [Install the package managers](../../getting-started/installation/#install-the-package-managers).
+
+<Aside type="caution">
+Ember must be installed as `embr` with [its own installer](https://emberpm.dev/docs/installation). The `ember` executable from toolchain managers **won't work**.
+</Aside>
+
+## a previous run left backups of …
+
+An earlier `pkgtool publish` was killed before restoring your existing manifest files. Restore them before publishing again:
+
+```sh
+pkgtool publish --restore-backups
+```
+
+See [Existing manifest files](../../commands/publish/#existing-manifest-files).
+
+## Forest refuses to publish while FOREST_TOKEN is set
+
+Forest's API tokens are **read-only**, and Forest won't publish while `FOREST_TOKEN` is set. Unset it and log in with `forest login`. See [Authentication](../authentication/).
+
+## no package manager sections …, nothing to publish
+
+Your manifest has no `wally`, `pesde`, `ember` or `forest` section. pkgtool **only publishes to managers with a section**, so add one for each. See [Manager sections](../../manifest/overview/#manager-sections).
+
+## Property "forest.visibility" is not set
+
+Forest needs a `visibility` on a package's **first publish**. Set it in your `forest` section, e.g. `visibility = "public"`.
+
+## A manager is listed as skipped in the summary
+
+The summary gives the reason in brackets:
+
+| Reason | What it means |
+| --- | --- |
+| `not selected with --only` | The manager wasn't in your `--only` list. |
+| `excluded with --skip` | The manager was in your `--skip` list. |
+| `private (publish = false)` | The base `publish` field or the section's `private` field turned publishing off. |
+| `not attempted after an earlier failure` | An earlier manager failed. Pass `--continue` to keep going. |
+
+## Wally or pesde reports an error, such as a version that already exists
+
+The registry rejected the package. Wally and pesde still exit successfully, but pkgtool reads their output and **reports the publish as failed**. Bump the version with [`pkgtool version bump`](../../commands/version/) and publish again.

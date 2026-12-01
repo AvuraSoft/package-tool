@@ -1,0 +1,29 @@
+---
+title: Releasing
+description: Cut a pkgtool release.
+sidebar:
+  order: 2
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+<Steps>
+
+1. **Set `TOOL_VERSION`** in `src/meta.luau`.
+
+2. **Add the new version** to `CHANGELOG.md`.
+
+3. **Push a `v<version>` tag.** It **must match `TOOL_VERSION`**, or the release build fails:
+
+   ```sh
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+   The release workflow (`.github/workflows/release.yml`) then runs the tests, compiles pkgtool for each platform, and publishes `pkgtool-<version>-<os>-<arch>.zip` assets for toolchain managers.
+
+</Steps>
+
+<Aside type="note" title="Pre-releases">
+Tags with a pre-release part, like `v1.0.0-rc.1`, are published as GitHub pre-releases.
+</Aside>

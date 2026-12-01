@@ -1,0 +1,17 @@
+{
+  "author": "averis",
+  "name": "my-lib",
+  "version": "1.2.0-rc.1",
+  "description": "A test package",
+  "platform": "roblox",
+  "license": "MIT",
+  "root": "src/init.luau",
+  "visibility": "public",
+  "dependencies": {
+    "forest/signal": "^2.0.1",
+    "user1/promise": {
+      "version": "^3.1.0",
+      "alias": "promise3"
+    }
+  }
+}

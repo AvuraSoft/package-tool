@@ -1,0 +1,65 @@
+--[[
+	Every manager section with valid values. Must type check without errors.
+]]
+
+const defineConfig: typeof(require("@pkgtool/config")) = function(a)
+	return a
+end
+
+return defineConfig({
+	name = "averis/my-lib",
+	version = "1.2.0-rc.1",
+	license = "MIT",
+	publish = true,
+	description = "A test package",
+	authors = { "Averlyst" },
+	repository = "https://github.com/averis/my-lib",
+
+	wally = {
+		realm = "shared",
+		registry = "https://github.com/UpliftGames/wally-index",
+		include = { "src", "src/*", "LICENSE" },
+		exclude = { "*" },
+		private = false,
+		dependencies = { Promise = "evaera/promise@4.0.0" },
+	},
+
+	pesde = {
+		target = { environment = "roblox", lib = "src/init.luau", build_files = { "src" } },
+		includes = { "src/**/*.luau", "LICENSE", "README.md" },
+		wally_indices = { default = "https://github.com/UpliftGames/wally-index" },
+		dependencies = {
+			promise = { wally = "evaera/promise", version = "^4.0.0" },
+			signal = { name = "acme/signal", version = "^1.0.0", target = "roblox" },
+			git = { repo = "acme/packages", rev = "aeff6", path = "foo" },
+		},
+		overrides = {
+			["signal>promise"] = "promise",
+			["git>signal,git>util"] = { name = "acme/util", version = "^2.0.0" },
+		},
+		patches = {
+			["acme/signal"] = { ["1.0.0 roblox"] = "patches/acme+signal-1.0.0+roblox.patch" },
+		},
+		index = "default",
+	},
+
+	ember = {
+		target = { environment = "roblox", main = "src/init.luau", includes = { "src", "LICENSE" } },
+		indices = { wally = "https://github.com/UpliftGames/wally-index" },
+		dependencies = {
+			Promise = { name = "evaera/promise", version = "^4.0.0", index = "wally" },
+			Traits = { workspace = "chief/traits", version = "^" },
+		},
+		targets = { "roblox" },
+	},
+
+	forest = {
+		platform = "roblox",
+		root = "src/init.luau",
+		visibility = "public",
+		dependencies = {
+			["forest/signal"] = "^2.0.1",
+			["user1/promise"] = { version = "^3.1.0", alias = "promise3" },
+		},
+	},
+})

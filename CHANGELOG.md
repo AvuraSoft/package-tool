@@ -1,0 +1,45 @@
+<!-- markdownlint-disable-file MD024 -->
+
+<!-- 
+Guiding Principles:
+* Changelogs are *for humans*, not machines.
+* There should be an entry for every single version.
+* The same types of changes should be grouped.
+* Versions and sections should be linkable.
+* The latest version comes first.
+* The release date of each version is displayed.
+* Mention whether you follow Semantic Versioning.
+
+Types of changes:
+* `Added` for new features.
+* `Changed` for changes in existing functionality.
+* `Deprecated` for soon-to-be removed features.
+* `Removed` for now removed features.
+* `Fixed` for any bug fixes.
+* `Security` in case of vulnerabilities.
+-->
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `pkgtool publish`: publishes a `.pkg.luau` manifest to Wally, pesde, Ember and Forest, with dry runs, `--only`,
+  `--skip`, `--continue`, and backups of existing manifest files that are restored afterwards.
+- `pkgtool version bump | drop | set`: changes the version in the manifest, keeping comments and formatting.
+- `pkgtool init`: creates `default.pkg.luau` and sets up type checking.
+- `pkgtool setup`: installs the `defineConfig` type definitions to `~/.pkgtool/typedefs/<version>/` and points the
+  project's `.luaurc` or `.config.luau` at them. `.config.luau` is edited in place, keeping comments and formatting,
+  and `--config .config.luau` (also on `init`) creates one when the project has neither.
+- `defineConfig` types that check manifests in the editor, and the same checks at runtime.
+- Wally `include`, keeping `wally.toml` in the package when `exclude` or `.gitignore` would drop it, and pesde
+  `overrides` and `patches`.
+- Release builds for Windows, Linux and macOS that toolchain managers can install.
+
+[unreleased]: https://github.com/AvuraSoft/package-tool/commits/HEAD

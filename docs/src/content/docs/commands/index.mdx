@@ -1,0 +1,39 @@
+---
+title: Overview
+description: An overview of pkgtool's commands, global flags and exit codes.
+sidebar:
+  order: 0
+---
+
+import { LinkCard, CardGrid } from "@astrojs/starlight/components";
+
+pkgtool has four commands. **`publish` and `version`** are for everyday use; **`init` and `setup`** get a project ready.
+
+```sh
+pkgtool init                # write a starter manifest and set up type checking
+pkgtool publish --dry-run   # check what would be published
+pkgtool publish             # publish to every manager in the manifest
+pkgtool version bump minor  # bump the version for the next release
+```
+
+<CardGrid>
+	<LinkCard title="publish" description="Publish to every manager your manifest has a section for." href="publish/" />
+	<LinkCard title="version" description="Bump, drop or set the version in your manifest." href="version/" />
+	<LinkCard title="init" description="Write a starter default.pkg.luau and set up type checking." href="init/" />
+	<LinkCard title="setup" description="Install the editor type definitions and set the alias in .luaurc or .config.luau." href="setup/" />
+</CardGrid>
+
+## Global flags
+
+| Flag | Description |
+| --- | --- |
+| `-h`, `--help` | Show help and exit. |
+| `-V`, `--version` | Print the pkgtool version and exit. |
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success. |
+| `1` | **Failure**, e.g. a validation error or a manager that failed to publish. |
+| `2` | **Usage error**, e.g. an unknown option or an unknown manager in `--only`. |

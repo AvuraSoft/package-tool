@@ -1,0 +1,80 @@
+---
+title: Installation
+description: Install pkgtool with a toolchain manager or from source, along with the package managers it runs.
+sidebar:
+  order: 1
+---
+
+import { Aside, Badge, Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+
+The easiest route to install pkgtool is with a **toolchain manager**, which downloads a prebuilt, standalone executable.
+
+## Install pkgtool
+
+<Tabs>
+	<TabItem label="Toolchain manager (recommended)" icon="rocket">
+		<Steps>
+
+		1. **Add pkgtool** with repository `AvuraSoft/package-tool` and tool name `pkgtool`. For example, with [Rokit](https://github.com/rojo-rbx/rokit):
+
+		   ```sh
+		   rokit add AvuraSoft/package-tool pkgtool
+		   ```
+
+		   To install globally instead, most toolchain managers have a flag (with Rokit, `--global`).
+
+		2. **Verify** the install:
+
+		   ```sh
+		   pkgtool --version
+		   ```
+
+		3. **Install the Luau type definitions:**
+
+		   ```sh
+		   pkgtool setup
+		   ```
+
+		   *Starting a new package?* Skip this step: [`pkgtool init`](../../commands/init/) runs [`setup`](../../commands/setup/) for you.
+
+		</Steps>
+
+		Prebuilt executables are available for multiple platforms and architectures (determined by Lute):
+
+		| Platform | Architectures |
+		| --- | --- |
+		| Windows | x86_64 |
+		| Linux | x86_64, aarch64 |
+		| macOS | aarch64 (Apple silicon) |
+	</TabItem>
+	<TabItem label="From source" icon="seti:lua">
+		Requires [Lute](https://lute.luau.org) **1.0.1-nightly.20261119 or newer**. Run pkgtool straight from a checkout:
+
+		```sh
+		lute run path/to/package-tool/src <command> [options]
+		```
+
+		Or compile it into a standalone executable:
+
+		```sh
+		lute compile path/to/package-tool/src/init.luau --output pkgtool
+		```
+	</TabItem>
+</Tabs>
+
+## Install the package managers
+
+pkgtool **runs** the package managers; it doesn't replace them. Install the ones you publish to, and make sure each runs from your package's directory.
+
+| Manager | Executable | How to install | Example with Rokit |
+| --- | --- | --- | --- |
+| Wally | `wally` | Toolchain manager: `UpliftGames/wally` | `rokit add UpliftGames/wally` |
+| pesde | `pesde` | Toolchain manager: `pesde-pkg/pesde` | `rokit add pesde-pkg/pesde` |
+| Ember | `embr` | Use the [official installer](https://emberpm.dev/docs/installation) <Badge text="IMPORTANT" variant="caution" size="small" /> | — |
+| Forest | `forest` or `forest-cli` | Toolchain manager: `Forest-Software-LLC/forest-cli` | `rokit add Forest-Software-LLC/forest-cli` |
+
+<Aside type="caution" title="Don't install Ember through a toolchain manager">
+Toolchain managers install Ember as `ember`, which **doesn't work** as the CLI. Use the [installer from emberpm.dev](https://emberpm.dev/docs/installation) so that `embr` is on your `PATH`.
+</Aside>
+
+Once everything is installed, continue to the [Quick Start](../quick-start/).

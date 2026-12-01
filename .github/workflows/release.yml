@@ -1,0 +1,108 @@
+# Builds pkgtool for each platform Lute supports and publishes a GitHub release that toolchain managers can install
+# from, e.g. `rokit add <owner>/<repo> pkgtool`.
+#
+# Push a tag `v<version>` matching TOOL_VERSION in src/meta.luau. Versions with a pre-release part (`v1.0.0-rc.1`)
+# are published as pre-releases.
+#
+# Rokit picks the asset for the user's platform from the OS and architecture in its name and installs the executable
+# inside the zip, so each zip holds only `pkgtool` (`pkgtool.exe` on Windows).
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows-x86_64
+            exe: pkgtool.exe
+          - os: ubuntu-latest
+            target: linux-x86_64
+            exe: pkgtool
+          - os: ubuntu-24.04-arm
+            target: linux-aarch64
+            exe: pkgtool
+          - os: macos-latest
+            target: macos-aarch64
+            exe: pkgtool
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches src/meta.luau
+        shell: bash
+        run: |
+          version=$(sed -n 's|^const TOOL_VERSION = "\(.*\)"$|\1|p' src/meta.luau)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error file=src/meta.luau::TOOL_VERSION is '$version' but the tag is '$GITHUB_REF_NAME'"
+            exit 1
+          fi
+
+      - uses: ./.github/actions/setup-lute
+        with:
+          target: ${{ matrix.target }}
+
+      - name: Test
+        run: lute test tests
+
+      - name: Build
+        shell: bash
+        run: |
+          mkdir -p dist
+          # `lute compile` doesn't add `.exe` on Windows itself
+          lute compile src/init.luau --output "dist/${{ matrix.exe }}"
+
+      - name: Smoke test the executable
+        shell: bash
+        run: ./dist/${{ matrix.exe }} --version
+
+      - name: Package
+        id: package
+        shell: bash
+        run: |
+          asset="pkgtool-${GITHUB_REF_NAME#v}-${{ matrix.target }}.zip"
+          cd dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a "../$asset" "${{ matrix.exe }}" > /dev/null
+          else
+            chmod +x "${{ matrix.exe }}"
+            zip "../$asset" "${{ matrix.exe }}"
+          fi
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ steps.package.outputs.asset }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" assets/*.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            "${flags[@]}"

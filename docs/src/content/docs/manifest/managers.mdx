@@ -1,0 +1,89 @@
+---
+title: Managers
+description: How each manager's section maps to its generated manifest.
+sidebar:
+  order: 2
+---
+
+import { Aside, Badge, LinkCard, CardGrid } from "@astrojs/starlight/components";
+
+Each section takes **that manager's own manifest fields**, under its own names. Dependencies, too, are declared per manager in its own format. For the fields themselves, each manager's reference is the source of truth:
+
+<CardGrid>
+	<LinkCard title="Wally" description="wally.toml reference" href="https://github.com/UpliftGames/wally#manifest-format" />
+	<LinkCard title="pesde" description="pesde.toml reference" href="https://docs.pesde.dev/reference/manifest/" />
+	<LinkCard title="Ember" description="ember.toml reference" href="https://emberpm.dev/docs/manifest" />
+	<LinkCard title="Forest" description="forest.json reference" href="https://docs.forest.dev/concepts/manifest" />
+</CardGrid>
+
+This page covers only what pkgtool adds on top.
+
+## Shared rules
+
+### Overriding base fields
+
+[Base fields](../overview/#base-fields) are copied into every section whose manager supports them. To **use a different value for one manager**, set it in that section:
+
+```luau ins={3}
+version = "1.0.0",
+wally = {
+	version = "0.4.0",
+},
+```
+
+Your editor flags the duplicate. If it's intentional, silence the warning by annotating the value with `:: any`.
+
+### Excluding the manifest
+
+For managers that support excludes (Wally and Ember), the `.pkg.luau` file is **automatically left out** of the published package.
+
+## Wally
+
+- `realm` defaults to `"shared"`; `registry` defaults to the public index.
+- Dash-separated keys are **written with underscores**: `server_dependencies`, `dev_dependencies`.
+- `wally.toml` is **always kept** in the package, even if `exclude` or `.gitignore` would drop it, since the registry rejects packages without it.
+- Other managers' manifests and lockfiles (`pesde.toml`, `pesde.lock`, `ember.toml`, `ember.lock`, `forest.json`, `forest-lock.json`) are **always excluded**.
+
+<Aside type="caution" title="include isn't an allowlist">
+In Wally, a file matching `include` is always packaged, but **so is every other file** unless `exclude` matches it.
+
+To package only specific files, exclude everything, then include what you need *plus the directories containing it* (an excluded directory skips everything below it):
+
+```luau
+wally = {
+	include = { "src", "src/*", "LICENSE" },
+	exclude = { "*" },
+},
+```
+
+In Wally's globs, `*` **matches across `/`**, just like `**`.
+</Aside>
+
+## pesde
+
+| Field | Notes |
+| --- | --- |
+| `target` <Badge text="required" variant="danger" size="small" /> | |
+| `name` | Defaults to the base name with `-` replaced by `_` (pesde doesn't allow dashes). |
+| `index` | The index to publish to (passed as `--index`). |
+| `overrides`, `patches` | Written to `pesde.toml` as given. Use `["foo>bar"]` keys for override paths. |
+
+pkgtool also fills in `indices.default`, plus `wally_indices.default` if you have Wally dependencies.
+
+## Ember
+
+| Field | Notes |
+| --- | --- |
+| `target` <Badge text="required" variant="danger" size="small" /> | |
+| `targets` | Which targets to publish, e.g. `{ "roblox", "lute" }` (passed as `--target`). |
+
+Ember reads `authors` as **GitHub usernames**, so pkgtool warns about entries that don't look like one.
+
+## Forest
+
+| Field | Notes |
+| --- | --- |
+| `platform` <Badge text="required" variant="danger" size="small" /> | |
+| `visibility` <Badge text="first publish" variant="caution" size="small" /> | Required on a package's **first publish**. pkgtool warns if it's missing. |
+
+Your `scope/name` is split into Forest's separate `author` and `name` fields.

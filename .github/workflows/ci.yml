@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x86_64
+            exe: pkgtool
+          - os: windows-latest
+            target: windows-x86_64
+            exe: pkgtool.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-lute
+        with:
+          target: ${{ matrix.target }}
+
+      - name: Generate typedefs
+        run: lute run tools/generateTypedefs
+
+      - name: Test
+        run: lute test tests
+
+      - name: Build
+        shell: bash
+        run: lute compile src/init.luau --output "$RUNNER_TEMP/${{ matrix.exe }}"
+
+      - name: Executable smoke test
+        shell: bash
+        env:
+          PKGTOOL_HOME: ${{ runner.temp }}/pkgtool-home
+        run: |
+          exe="$RUNNER_TEMP/${{ matrix.exe }}"
+          "$exe" --version
+          project="$RUNNER_TEMP/smoke-project"
+          mkdir -p "$project"
+          cd "$project"
+          "$exe" init
+          test -f default.pkg.luau
+          test -f .luaurc
+          ls "$PKGTOOL_HOME"/typedefs/*/init.luau
+          config_project="$RUNNER_TEMP/smoke-config-luau"
+          mkdir -p "$config_project"
+          cd "$config_project"
+          "$exe" setup --config .config.luau
+          grep -q pkgtool .config.luau
+          test ! -f .luaurc

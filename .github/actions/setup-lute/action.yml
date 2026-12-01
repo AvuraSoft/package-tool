@@ -1,0 +1,38 @@
+name: Set up Lute
+description: >-
+  Installs the Lute version pinned in rokit.toml from the luau-lang/lute releases. Only Lute is installed: the other
+  tools in rokit.toml aren't needed to test or build pkgtool, and not all of them have builds for every platform.
+
+inputs:
+  target:
+    description: "Lute release asset target: windows-x86_64, linux-x86_64, linux-aarch64 or macos-aarch64"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Download Lute
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        version=$(sed -n 's|^lute = "luau-lang/lute@\(.*\)"$|\1|p' rokit.toml)
+        if [ -z "$version" ]; then
+          echo "::error file=rokit.toml::No 'lute = \"luau-lang/lute@<version>\"' line found"
+          exit 1
+        fi
+
+        dir="$RUNNER_TEMP/lute"
+        mkdir -p "$dir"
+        gh release download "v$version" --repo luau-lang/lute --pattern "lute-${{ inputs.target }}.zip" --dir "$dir"
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          7z x -y -o"$dir" "$dir/lute-${{ inputs.target }}.zip" > /dev/null
+        else
+          unzip -o -q "$dir/lute-${{ inputs.target }}.zip" -d "$dir"
+          chmod +x "$dir/lute"
+        fi
+        echo "$dir" >> "$GITHUB_PATH"
+
+    - name: Show Lute version
+      shell: bash
+      run: lute --version

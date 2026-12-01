@@ -1,0 +1,75 @@
+---
+title: pkgtool publish
+description: Publish a manifest to Wally, pesde, Ember and Forest.
+sidebar:
+  label: publish
+  order: 1
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+```sh
+pkgtool publish [manifests...] [options]
+```
+
+Publishes the package to **every manager** defined in your `.pkg.luau` manifest. With no manifests given, it uses `default.pkg.luau` in the current working directory.
+
+## Options
+
+| Option | Description |
+| --- | --- |
+| `-d`, `--dry-run` | Run each manager's dry run instead of publishing. See [Dry runs](#dry-runs). |
+| `-c`, `--continue` | Keep going after a failure. *By default, any failure stops the run.* |
+| `-o`, `--only <list>` | Publish only to these comma-separated managers, e.g. `--only wally,pesde`. |
+| `-s`, `--skip <list>` | Don't publish to these managers, e.g. `--skip forest`. |
+| `--restore-backups` | Restore manifest files left behind by an interrupted run, then exit. See [Existing manifest files](#existing-manifest-files). |
+
+Manager names are `wally`, `pesde`, `ember` and `forest`. An unknown name is a usage error.
+
+## What happens on each run
+
+For every manifest, pkgtool:
+
+1. **Loads and validates it.** Errors block that manifest; warnings (e.g. an unrecognised license) are printed without interrupting.
+2. **Skips managers you've ruled out** with `--only` or `--skip`, or by marking a section [private](../../manifest/overview/#base-fields).
+3. **Publishes to each remaining manager in turn**: writes its manifest file next to your `.pkg.luau`, runs its publish command, then removes the file.
+
+Finally, a summary lists each manager as *published*, *dry run*, *skipped* (with the reason) or *failed*.
+
+## Dry runs
+
+With `--dry-run`, each manager checks the package **without publishing it**:
+
+| Manager | Dry run command |
+| --- | --- |
+| Wally | `wally package --list` |
+| pesde | `pesde publish --dry-run` |
+| Ember | `embr publish --dry-run` |
+| Forest | None. pkgtool prints the generated `forest.json` and the command it would run. |
+
+Files a dry run creates are cleaned up; files that were already there are left alone.
+
+## Existing manifest files
+
+Already have a `wally.toml` (or another manager's file)? While pkgtool runs, it moves that file to a backup outside your project, then **puts it back afterwards**, even if a command fails or you press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+
+<Aside type="caution" title="If pkgtool is killed mid-run">
+If pkgtool is killed before restoring a file, the next `publish` **refuses to run** until you recover it:
+
+```sh
+pkgtool publish --restore-backups
+```
+</Aside>
+
+## Output and prompts
+
+Each manager's output is printed once its command finishes, so **managers can't prompt you for input**. Log in before publishing; see [Authentication](../../guides/authentication/).
+
+## Failures
+
+A manager fails when its command exits with an error code. Wally and pesde, however, **exit successfully even when the registry rejects a package** (e.g. that version is already published), so pkgtool also reads their output:
+
+- **Wally:** an `Error: <status>` line counts as a failure.
+- **pesde:** an `error occurred publishing ...` line counts as a failure, in dry runs too.
+
+After a failure, the remaining managers and manifests are skipped unless you pass `--continue`. If anything failed, pkgtool exits with code `1`.

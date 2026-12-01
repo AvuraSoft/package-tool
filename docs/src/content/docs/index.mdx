@@ -1,0 +1,93 @@
+---
+title: pkgtool
+description: Publish a Luau package to Wally, pesde, Ember and Forest from a single typed manifest.
+template: splash
+hero:
+  title: One typed manifest.<br /><span class="accent">Every Luau package manager.</span>
+  tagline: Describe your package once in a <code>.pkg.luau</code> file. pkgtool generates each manager's manifest and publishes to Wally, pesde, Ember and Forest in a single command.
+  image:
+    html: |
+      <div class="av-window" aria-label="Example default.pkg.luau manifest" role="img">
+        <div class="av-window-bar"><span>default.pkg.luau</span></div>
+        <pre><span class="k">return</span> <span class="f">defineConfig</span>({
+        name = <span class="s">"my-scope/my-package"</span>,
+        version = <span class="s">"1.0.0"</span>,
+        license = <span class="s">"MIT"</span>,
+
+        <span class="c">-- one section per manager</span>
+        wally = { realm = <span class="s">"shared"</span> },
+        pesde = { target = <span class="p">{ … }</span> },
+        ember = { target = <span class="p">{ … }</span> },
+        forest = { platform = <span class="s">"roblox"</span> },
+      })</pre>
+        <div class="av-window-cmd">pkgtool publish</div>
+      </div>
+  actions:
+    - text: Get started
+      link: /package-tool/getting-started/installation/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/AvuraSoft/package-tool
+      icon: github
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+## Why pkgtool?
+
+Every Luau package manager has its own manifest: `wally.toml`, `pesde.toml`, `ember.toml`, `forest.json`. Kept in sync by hand, they drift apart. With pkgtool you **edit one `.pkg.luau` file**, and the rest are generated when you publish.
+
+<CardGrid stagger>
+	<Card title="One source of truth" icon="document">
+		The `.pkg.luau` file is the **only manifest you maintain**. Each manager's file exists only while that manager runs.
+	</Card>
+	<Card title="Four registries, one command" icon="rocket">
+		Publish to Wally, pesde, Ember and Forest in one run, or pick with `--only` and `--skip`.
+	</Card>
+	<Card title="Catch mistakes while editing" icon="approve-check-circle">
+		pkgtool provides type definitions to your LSP, allowing you to get **instant feedback** on what's wrong.
+	</Card>
+	<Card title="Rehearse with dry runs" icon="magnifier">
+		`--dry-run` runs each manager's own dry run, so you see what would ship **before anything goes live**.
+	</Card>
+	<Card title="Your files stay safe" icon="padlock">
+		Already have a `wally.toml`? pkgtool backs it up and **restores it afterwards**, even on failure or <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+	</Card>
+	<Card title="Effortless version bumps" icon="code-branch">
+		`pkgtool version bump` for your next release, **without opening any manifests**.
+	</Card>
+</CardGrid>
+
+## How it works
+
+<ol class="av-steps not-content">
+	<li>
+		<strong>Describe</strong>
+		<span>Put your package's name, version and one section per manager in <code>default.pkg.luau</code>.</span>
+	</li>
+	<li>
+		<strong>Generate</strong>
+		<span>pkgtool validates the manifest, then writes each manager's file next to it, one at a time.</span>
+	</li>
+	<li>
+		<strong>Publish</strong>
+		<span>Each manager runs its own publish command. pkgtool removes the generated files and prints a summary.</span>
+	</li>
+</ol>
+
+## Where to next?
+
+<CardGrid>
+	<LinkCard title="Install pkgtool" description="Get pkgtool and the package managers it drives." href="/package-tool/getting-started/installation/" />
+	<LinkCard title="Quick Start" description="Go from an empty folder to a published package." href="/package-tool/getting-started/quick-start/" />
+	<LinkCard title="The Manifest" description="Learn what goes into a .pkg.luau file." href="/package-tool/manifest/overview/" />
+	<LinkCard title="Commands" description="Reference for every pkgtool command and option." href="/package-tool/commands/" />
+</CardGrid>
+
+<div class="av-disclosure">
+	<a href="https://devforum.roblox.com/t/introducing-the-scds-rating-system-a-new-way-to-disclose-ai-usage/4739654">
+		<img src="/package-tool/oie.png" alt="SCDS-2 AI usage disclosure badge: OIB" width="72" />
+	</a>
+	<p>Occasional AI usage for implementation, impacting experience.</p>
+</div>

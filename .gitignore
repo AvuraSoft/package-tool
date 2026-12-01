@@ -1,0 +1,43 @@
+# Build artifacts
+## Roblox
+*.rbxlx
+*.rbxlx.lock
+*.rbxl
+*.rbxl.lock
+*.rbxm
+*.rbxmx
+
+## Wally
+/Packages/
+wally.lock
+
+## Pesde
+/.pesde/
+/luau_packages/
+/lune_packages/
+/roblox_packages/
+pesde.lock
+
+## Package files (Wally & Pesde)
+*.tgz
+*.tar.gz
+
+## Docs (Starlight/Astro)
+/docs/dist/
+/docs/.astro/
+node_modules/
+
+# pkgtool release builds
+/dist/
+
+# Local editor files
+sourcemap.json
+
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Environment/Secrets files
+.env
+.secrets
+.actrc

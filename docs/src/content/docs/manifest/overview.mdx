@@ -1,0 +1,69 @@
+---
+title: Overview
+description: The .pkg.luau manifest and its base fields.
+sidebar:
+  order: 1
+---
+
+import { Aside, Badge } from "@astrojs/starlight/components";
+
+A single `.pkg.luau` file describes your whole package. It's **plain Luau that returns a table**: shared [base fields](#base-fields) first, then one [section](#manager-sections) per package manager. Below, the highlighted lines are the `defineConfig` boilerplate and the manager sections.
+
+```luau title="default.pkg.luau" {1-3} {14-29}
+const defineConfig: typeof(require("@pkgtool/config")) = function(config)
+	return config
+end
+
+return defineConfig({
+	name = "my-scope/my-package",
+	version = "1.0.0",
+	license = "MIT",
+	description = "Does useful things",
+	authors = { "my-github-name" },
+	repository = "https://github.com/my-scope/my-package",
+	publish = true,
+
+	wally = {
+		realm = "shared",
+		dependencies = { Promise = "evaera/promise@^4.0.0" },
+	},
+	pesde = {
+		target = { environment = "luau", lib = "src/init.luau" },
+		includes = { "src", "LICENSE", "README.md" },
+	},
+	ember = {
+		target = { environment = "luau", main = "src/init.luau" },
+	},
+	forest = {
+		platform = "roblox",
+		root = "src/init.luau",
+		visibility = "public",
+	},
+})
+```
+
+## How type checking works
+
+At runtime, `defineConfig` is just an identity function. What matters is its *type*: with a Luau LSP and the new type solver, your editor checks the manifest **as you write it**. pkgtool checks it again when it runs, so even a manifest never opened in an editor is validated.
+
+<Aside type="tip" title="Editor can't find @pkgtool/config?">
+Run [`pkgtool setup`](../../commands/setup/) from your package's directory to install the alias, then restart the LSP.
+</Aside>
+
+## Base fields
+
+Top-level fields, shared by every manager.
+
+| Field | Description |
+| --- | --- |
+| `name` <Badge text="required" variant="danger" size="small" /> | In the form `scope/name`, using lowercase letters, digits and `-`. |
+| `version` <Badge text="required" variant="danger" size="small" /> | A [SemVer 2.0.0](https://semver.org) version. |
+| `license` | An [SPDX identifier](https://spdx.org/licenses/). pkgtool warns about identifiers it doesn't recognise. |
+| `description` | Passed to the managers that support it. |
+| `authors` | Passed to the managers that support it. |
+| `repository` | Passed to the managers that support it. |
+| `publish` | Whether to publish to each manager that has a section. Defaults to `true`. A section's own `private` field **takes precedence**, so `private = true` skips just that manager. |
+
+## Manager sections
+
+Each manager gets its own section, and **pkgtool only publishes to managers that have one**. Leave a section out and that manager is skipped entirely. See [Managers](../managers/) for what goes in each.
