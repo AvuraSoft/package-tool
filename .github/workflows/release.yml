@@ -4,6 +4,9 @@
 # Push a tag `v<version>` matching TOOL_VERSION in src/meta.luau. Versions with a pre-release part (`v1.0.0-rc.1`)
 # are published as pre-releases.
 #
+# The release notes are the version's section of CHANGELOG.md, under a heading that starts with `## [<version>]`
+# (e.g. `## [1.0.0] - 2026-12-02`). The run fails before building if that section is missing or empty.
+#
 # Rokit picks the asset for the user's platform from the OS and architecture in its name and installs the executable
 # inside the zip, so each zip holds only `pkgtool` (`pkgtool.exe` on Windows).
 
@@ -17,7 +20,46 @@ permissions:
   contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches src/meta.luau
+        run: |
+          version=$(sed -n 's|^const TOOL_VERSION = "\(.*\)"$|\1|p' src/meta.luau)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error file=src/meta.luau::TOOL_VERSION is '$version' but the tag is '$GITHUB_REF_NAME'"
+            exit 1
+          fi
+
+      - name: Extract the release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # Lines after `## [<version>]` up to the next `## ` heading, without link definitions
+          # (`[1.0.0]: https://...`) and leading or trailing blank lines
+          awk -v heading="## [$version]" '
+            index($0, heading) == 1 { found = 1; next }
+            !found { next }
+            /^## / { exit }
+            /^\[[^]]+\]: / { next }
+            /^[[:space:]]*$/ { blanks++; next }
+            { if (printed) for (; blanks > 0; blanks--) print ""; blanks = 0; printed = 1; print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "::error file=CHANGELOG.md::No notes under a '## [$version]' heading"
+            exit 1
+          fi
+          cat release-notes.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
   build:
+    needs: check
     strategy:
       matrix:
         include:
@@ -36,15 +78,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Check the tag matches src/meta.luau
-        shell: bash
-        run: |
-          version=$(sed -n 's|^const TOOL_VERSION = "\(.*\)"$|\1|p' src/meta.luau)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error file=src/meta.luau::TOOL_VERSION is '$version' but the tag is '$GITHUB_REF_NAME'"
-            exit 1
-          fi
 
       - uses: ./.github/actions/setup-lute
         with:
@@ -104,5 +137,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" assets/*.zip \
             --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME" \
-            --generate-notes \
+            --notes-file assets/release-notes.md \
             "${flags[@]}"

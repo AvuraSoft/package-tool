@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0]
+
 ### Added
 
 - `pkgtool publish`: publishes a `.pkg.luau` manifest to Wally, pesde, Ember and Forest, with dry runs, `--only`,
@@ -41,5 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wally `include`, keeping `wally.toml` in the package when `exclude` or `.gitignore` would drop it, and pesde
   `overrides` and `patches`.
 - Release builds for Windows, Linux and macOS that toolchain managers can install.
+
+[0.1.0]: https://github.com/AvuraSoft/package-tool/releases/tag/v0.1.0
 
 [unreleased]: https://github.com/AvuraSoft/package-tool/commits/HEAD
