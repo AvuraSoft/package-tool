@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed a bug with editor typechecking where fields that were mutually exclusive with a top-level field would be rejected even if the top-level field was not set.
+
 ## [0.1.1] - 2026-12-02
 
 ### Changed
