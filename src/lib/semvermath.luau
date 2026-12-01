@@ -1,7 +1,8 @@
 --[[
 	Adds or subtracts one SemVer from another, component by component.
 
-	* No wrap-around: a component that would go below 0 is an error.
+	* No wrap-around: a component that would go below 0 is an error. Wrapping 1.2.0 down to 1.1.x would need the last
+	  patch released under 1.1, and pkgtool doesn't track previous versions, so it can't safely guess it.
 	* Pre-release and build metadata are discarded, since adding them has no obvious meaning.
 ]]
 
@@ -61,7 +62,9 @@ const function apply(version: string, delta: string, operation: "+" | "-"): (boo
 	const patch = aPatch + sign * bPatch
 
 	if major < 0 or minor < 0 or patch < 0 then
-		return false, "Result has a negative component (wrap-around is not supported)"
+		return false,
+			"Result has a negative component. It can't wrap around to the previous version (e.g. 1.2.0 to 1.1.x), "
+				.. "since pkgtool doesn't track previous versions and can't safely guess what x was"
 	end
 	if major > MAX_SAFE or minor > MAX_SAFE or patch > MAX_SAFE then
 		return false, "Result component is too large"
@@ -85,6 +88,7 @@ const function subtract(version: string, delta: string): (boolean, string)
 end
 
 return table.freeze({
+	parse = parse,
 	apply = apply,
 	add = add,
 	subtract = subtract,
