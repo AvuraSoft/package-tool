@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
 ### Changed
 
 - Clarified error message with `pkgtool version drop` on negative components. Previous versions are not tracked, so the
@@ -49,6 +51,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `overrides` and `patches`.
 - Release builds for Windows, Linux and macOS that toolchain managers can install.
 
+[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/AvuraSoft/package-tool/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AvuraSoft/package-tool/releases/tag/v0.1.0
-
-[unreleased]: https://github.com/AvuraSoft/package-tool/commits/HEAD
