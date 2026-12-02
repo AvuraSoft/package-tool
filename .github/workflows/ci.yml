@@ -9,6 +9,37 @@ permissions:
   contents: read
 
 jobs:
+  fixtures:
+    # Type-level validation doesn't depend on the platform, one runner is enough
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-lute
+        with:
+          target: linux-x86_64
+
+      - name: Install luau-lsp
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's|^luau-lsp = "JohnnyMorganz/luau-lsp@\(.*\)"$|\1|p' rokit.toml)
+          if [ -z "$version" ]; then
+            echo "::error file=rokit.toml::No 'luau-lsp = \"JohnnyMorganz/luau-lsp@<version>\"' line found"
+            exit 1
+          fi
+
+          dir="$RUNNER_TEMP/luau-lsp"
+          mkdir -p "$dir"
+          gh release download "$version" --repo JohnnyMorganz/luau-lsp --pattern "luau-lsp-linux-x86_64.zip" --dir "$dir"
+          unzip -o -q "$dir/luau-lsp-linux-x86_64.zip" -d "$dir"
+          chmod +x "$dir/luau-lsp"
+          echo "$dir" >> "$GITHUB_PATH"
+
+      - name: Check type-level fixtures
+        run: lute run tools/checkFixtures.luau
+
   test:
     strategy:
       fail-fast: false
