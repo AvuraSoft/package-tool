@@ -2,7 +2,7 @@
 	Type checks the manifest fixtures with luau-lsp (new solver) and compares the errors with what each fixture expects.
 
 	Usage, from the repository root:
-		lute run tools/checkFixtures.luau
+		lute run .lute/checkFixtures.luau
 
 	* `default.pkg.luau` and `tests/fixtures/valid*.pkg.luau` must have no type errors.
 	* `tests/fixtures/invalid*.pkg.luau` must report every message listed on an `-- expect: <message>` line (a substring

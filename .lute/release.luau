@@ -3,7 +3,7 @@
 	and tags the commit. Pushing the tag starts `.github/workflows/release.yml`.
 
 	Usage, from the repository root:
-		lute run tools/release.luau <version> [--dry-run] [--push]
+		lute run .lute/release.luau <version> [--dry-run] [--push]
 
 	* `<version>` is a SemVer version, with or without a leading `v` (`0.2.0`, `v1.0.0-rc.1`).
 	* `--dry-run` runs the checks and prints the changes without writing, committing or tagging anything.
@@ -34,7 +34,7 @@ const META_FILE = "src/meta.luau"
 const CHANGELOG_FILE = "CHANGELOG.md"
 const BRANCH = "main"
 const REMOTE = "origin"
-const USAGE = "usage: lute run tools/release.luau <version> [--dry-run] [--push]"
+const USAGE = "usage: lute run .lute/release.luau <version> [--dry-run] [--push]"
 
 -- Functions --
 

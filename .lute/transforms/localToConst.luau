@@ -2,8 +2,8 @@
 	`lute transform` migration: rewrites `local` declarations that are never reassigned as `const`.
 
 	Usage, from the repository root:
-		lute transform tools/transforms/localToConst.luau src tests --dry-run   -- preview the changes
-		lute transform tools/transforms/localToConst.luau src tests             -- apply them in place
+		lute transform .lute/transforms/localToConst.luau src tests --dry-run   -- preview the changes
+		lute transform .lute/transforms/localToConst.luau src tests             -- apply them in place
 
 	It can also be required as a library: `localToConst(parseResult)` returns the replacements, and
 	`convertSource(source)` returns the rewritten source and the number of declarations converted.

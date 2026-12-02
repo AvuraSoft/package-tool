@@ -2,7 +2,7 @@
 	Regenerates the golden manifests in `tests/golden/` from `tests/fixtures/validAll.pkg.luau`.
 
 	Usage, from the repository root:
-		lute run tools/updateGoldens.luau
+		lute run .lute/updateGoldens.luau
 
 	Run it after an intentional change to a backend's output, then review the diff of `tests/golden/` before
 	committing. `tests/backends/render.test.luau` compares against these files.
