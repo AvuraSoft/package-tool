@@ -4,8 +4,8 @@
 	Usage, from the repository root:
 		lute run tools/checkFixtures.luau
 
-	* `default.pkg.luau` and `tests/fixtures/valid-*.pkg.luau` must have no type errors.
-	* `tests/fixtures/invalid-*.pkg.luau` must report every message listed on an `-- expect: <message>` line (a substring
+	* `default.pkg.luau` and `tests/fixtures/valid*.pkg.luau` must have no type errors.
+	* `tests/fixtures/invalid*.pkg.luau` must report every message listed on an `-- expect: <message>` line (a substring
 	  match against the checker output).
 
 	Exits with code 1 if any fixture fails.
@@ -96,9 +96,9 @@ for _, entry in fs.listDirectory(FIXTURES_DIR) do
 	end
 
 	const file = path.format(path.join(FIXTURES_DIR, name))
-	if stringext.hasPrefix(name, "valid-") then
+	if stringext.hasPrefix(name, "valid") then
 		table.insert(validFiles, file)
-	elseif stringext.hasPrefix(name, "invalid-") then
+	elseif stringext.hasPrefix(name, "invalid") then
 		table.insert(invalidFiles, file)
 	end
 end
