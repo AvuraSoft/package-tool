@@ -68,10 +68,20 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.license", validateTypes.License?>
 		| validateTypes.License?,
 
+	--- In the form `name`, optionally followed by `<email>` and/or `(website)`, e.g. `Jane <jane@example.com>`.
 	read authors:
 		| validateTypes.Exclusive<DefinedManifest, "pesde.authors", "authors">
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.authors", { string }?>
-		| { string }?,
+		| validateTypes.ValidateStringPattern<
+			DefinedManifest, "pesde.authors",
+			| "^[^<>()%s][^<>()]-$"
+			| "^[^<>()%s][^<>()]-%s+<[^<>%s]+>$"
+			| "^[^<>()%s][^<>()]-%s+%([^()%s]+%)$"
+			| "^[^<>()%s][^<>()]-%s+<[^<>%s]+>%s+%([^()%s]+%)$"
+			| nil,
+			"name <email> (website)"
+		>
+		| { validateTypes.LiteralString }?,
 
 	read repository:
 		| validateTypes.Exclusive<DefinedManifest, "pesde.repository", "repository">

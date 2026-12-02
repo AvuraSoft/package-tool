@@ -18,11 +18,6 @@ const licenses = require("./licenses")
 const schema = require("./schema")
 const schemas = require("./schemas")
 
--- Constants --
-
---- GitHub usernames: alphanumerics and single hyphens
-const GITHUB_USERNAME_PATTERN = "^[%w%-]+$"
-
 -- Functions --
 
 const function checkLicense(path: string, license: unknown, warnings: { string })
@@ -64,11 +59,25 @@ const function checkSections(manifest: Types.RawManifest, warnings: { string })
 	const ember = manifest.ember
 	if type(ember) == "table" and ember.authors == nil and type(manifest.authors) == "table" then
 		for _, author in manifest.authors do
-			if type(author) == "string" and not string.match(author, GITHUB_USERNAME_PATTERN) then
+			if type(author) == "string" and not string.match(author, schemas.GITHUB_USERNAME_PATTERN) then
 				table.insert(
 					warnings,
 					`Property "authors" entry "{author}" is not a GitHub username, but Ember inherits it as one; \z
 					set "ember.authors" to override it`
+				)
+			end
+		end
+	end
+
+	-- pesde expects authors as `name <email> (website)`, base authors are inherited unchanged
+	const pesde = manifest.pesde
+	if type(pesde) == "table" and pesde.authors == nil and type(manifest.authors) == "table" then
+		for _, author in manifest.authors do
+			if type(author) == "string" and not schemas.isPesdeAuthor(author) then
+				table.insert(
+					warnings,
+					`Property "authors" entry "{author}" does not match pattern {schemas.PESDE_AUTHOR_PATTERN_NAME}, \z
+					but pesde inherits it; set "pesde.authors" to override it`
 				)
 			end
 		end

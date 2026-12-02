@@ -17,6 +17,39 @@ const semver = require("./semver")
 
 const NAME_PATTERN = "^[%l%d%-]+/[%l%d%-]+$"
 
+--- Ember authors are GitHub usernames: alphanumerics and hyphens
+const GITHUB_USERNAME_PATTERN = "^[%w%-]+$"
+
+--- pesde authors: a name, optionally followed by `<email>` and/or `(website)`, in that order
+const PESDE_AUTHOR_PATTERNS = table.freeze({
+	"^[^<>()%s][^<>()]-$",
+	"^[^<>()%s][^<>()]-%s+<[^<>%s]+>$",
+	"^[^<>()%s][^<>()]-%s+%([^()%s]+%)$",
+	"^[^<>()%s][^<>()]-%s+<[^<>%s]+>%s+%([^()%s]+%)$",
+})
+const PESDE_AUTHOR_PATTERN_NAME = "name <email> (website)"
+
+--[[
+	Whether `author` is in a form pesde accepts.
+]]
+const function isPesdeAuthor(author: string): boolean
+	for _, pattern in PESDE_AUTHOR_PATTERNS do
+		if string.match(author, pattern) then
+			return true
+		end
+	end
+
+	return false
+end
+
+const function checkPesdeAuthor(value: string): string?
+	if isPesdeAuthor(value) then
+		return nil
+	end
+
+	return `expected to match pattern {PESDE_AUTHOR_PATTERN_NAME}, got "{value}"`
+end
+
 const function checkVersion(value: string): string?
 	const ok, errStack = semver.validate(value)
 	if ok then
@@ -84,7 +117,7 @@ const PESDE = schema.record({
 	version = VERSION,
 	description = STRING,
 	license = STRING,
-	authors = STRING_ARRAY,
+	authors = schema.array(schema.string({ check = checkPesdeAuthor })),
 	repository = STRING,
 	private = BOOLEAN,
 	includes = STRING_ARRAY,
@@ -128,7 +161,7 @@ const EMBER = schema.record({
 	version = VERSION,
 	description = schema.string({ maxLength = 200 }),
 	license = STRING,
-	authors = STRING_ARRAY,
+	authors = schema.array(schema.string({ pattern = GITHUB_USERNAME_PATTERN, patternName = "GitHub username" })),
 	repository = STRING,
 	logo = STRING,
 	private = BOOLEAN,
@@ -188,6 +221,9 @@ const MANIFEST = schema.record({
 
 return table.freeze({
 	NAME_PATTERN = NAME_PATTERN,
+	GITHUB_USERNAME_PATTERN = GITHUB_USERNAME_PATTERN,
+	PESDE_AUTHOR_PATTERN_NAME = PESDE_AUTHOR_PATTERN_NAME,
+	isPesdeAuthor = isPesdeAuthor,
 	MANIFEST = MANIFEST,
 	WALLY = WALLY,
 	PESDE = PESDE,

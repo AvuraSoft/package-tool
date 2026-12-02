@@ -62,7 +62,8 @@ export type Manifest<DefinedManifest> = {
 	read authors:
 		| validateTypes.Exclusive<DefinedManifest, "ember.authors", "authors">
 		| validateTypes.ValidateBasic<DefinedManifest, "ember.authors", { string }?>
-		| { string }?,
+		| validateTypes.ValidateStringPattern<DefinedManifest, "ember.authors", "^[%w%-]+$"?, "GitHub username">
+		| { validateTypes.LiteralString }?,
 
 	--- `owner/repo` or a GitHub URL.
 	read repository:

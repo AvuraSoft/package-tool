@@ -51,72 +51,107 @@ type function fnValidateStringPattern(property: type, str: type, pattern: type, 
 	end
 
 	const patternOptional = types.singleton(nil):issubtypeof(pattern)
-	const strNil = str.tag == "nil"
-	if patternOptional and strNil then
+	if patternOptional and str.tag == "nil" then
 		return str
 	end
 
-	if not expect(property, str, types.string) then
-		return str
-	end
-
-	if str.tag ~= "singleton" then
-		print(`Property {property} expected to be string literal, got {str.tag} instead.`)
-		return str
-	end
-
-	const strValue = str:value()
-	if type(strValue) ~= "string" then
-		print(`Property {property} expected to be string literal, got {type(strValue)} literal instead.`)
-		return str
-	end
-
-	const function matchPatternLiteral(component: type): boolean
+	const function matchPatternLiteral(value: string, component: type): boolean
 		const tag = component.tag
 		if tag == "nil" then
-			return strNil
+			return false
 		end
 		if tag ~= "singleton" then
 			print(`Cannot match non-string literal in argument pattern: {component}`)
 			return false
 		end
 
-		const pattern = component:value()
-		if type(pattern) ~= "string" then
+		const componentPattern = component:value()
+		if type(componentPattern) ~= "string" then
 			print(`Cannot match non-string literal in argument pattern: {component}`)
 			return false
 		end
 
-		return string.match(strValue, pattern) ~= nil
+		return string.match(value, componentPattern) ~= nil
 	end
 
-	const function matchPatternType(pattern: type): boolean
-		const tag = pattern.tag
+	const function matchPatternType(value: string, patternType: type): boolean
+		const tag = patternType.tag
 		if tag == "union" then
-			for _, comp in pattern:components() do
-				if matchPatternType(comp) then
+			for _, comp in patternType:components() do
+				if matchPatternType(value, comp) then
 					return true
 				end
 			end
 
 			return false
 		elseif tag == "intersection" then
-			for _, comp in pattern:components() do
-				if not matchPatternType(comp) then
+			for _, comp in patternType:components() do
+				if not matchPatternType(value, comp) then
 					return false
 				end
 			end
 
 			return true
 		else
-			return matchPatternLiteral(pattern)
+			return matchPatternLiteral(value, patternType)
 		end
 	end
 
-	if not matchPatternType(pattern) then
-		print(`Property {property} expected to match pattern {patternName or pattern}, got {str} instead.`)
+	-- Checks one string literal, `subject` names it in messages
+	const function checkString(subject: string, input: type)
+		if not expect(subject, input, types.string) then
+			return
+		end
+
+		if input.tag ~= "singleton" then
+			print(`{subject} expected to be string literal, got {input.tag} instead.`)
+			return
+		end
+
+		const value = input:value()
+		if type(value) ~= "string" then
+			print(`{subject} expected to be string literal, got {type(value)} literal instead.`)
+			return
+		end
+
+		if not matchPatternType(value, pattern) then
+			print(`{subject} expected to match pattern {patternName or pattern}, got {input} instead.`)
+		end
 	end
 
+	-- Arrays of strings are checked entry by entry, a literal array arrives as `{ "a" | "b" }`
+	if str.tag == "table" then
+		const indexer = str:readindexer()
+		if indexer == nil then
+			-- Empty table
+			if next(str:properties()) == nil then
+				return str
+			end
+
+			print(`Property {property} expected to be an array of strings, got '{str}' instead`)
+			return str
+		end
+
+		-- An empty or non-literal array keeps the contextual entry type (`string | ""`), there is nothing to check
+		const entries = indexer.result
+		if entries.tag == "union" then
+			for _, entry in entries:components() do
+				if entry == types.string then
+					return str
+				end
+			end
+
+			for _, entry in entries:components() do
+				checkString(`Property {property} entry`, entry)
+			end
+		else
+			checkString(`Property {property} entry`, entries)
+		end
+
+		return str
+	end
+
+	checkString(`Property {property}`, str)
 	return str
 end
 
@@ -124,7 +159,8 @@ end
 	String property pattern match validation.
 
 	Raises a type error if the value of `Property` in `Manifest` does not match the string `Pattern`
-	(Luau `string.match`).
+	(Luau `string.match`). A union of patterns accepts a value matching any of them, an intersection one matching all.
+	For an array of strings, every entry must match.
 	Returns the value of `Property` in `Manifest`.
 ]]
 export type ValidateStringPattern<Manifest, Property, Pattern, PatternName = unknown> = fnValidateStringPattern<
