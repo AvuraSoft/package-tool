@@ -28,6 +28,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Check author format for managers (e.g. GitHub username for ember, `name <email> (website)` for pesde).
+- Type-check fixtures in CI.
+
+### Fixed
+
+- Fix incorrect fixture file matching in tests.
+
+### Changed
+
+- Rename `tools` directory to `.lute`.
+
 ## [0.1.2] - 2026-12-02
 
 ### Fixed
