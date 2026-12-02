@@ -1,13 +1,13 @@
 --[[
 	lute test tests/tools/localToConst.test.luau
 
-	The `local` to `const` migration (tools/transforms/localToConst.luau): which declarations are converted, and that
+	The `local` to `const` migration (.lute/transforms/localToConst.luau): which declarations are converted, and that
 	`const function` and `export function` are left alone.
 ]]
 
 const test = require("@std/test")
 
-const localToConst = require("../../tools/transforms/localToConst")
+const localToConst = require("../../.lute/transforms/localToConst")
 
 test.suite("localToConst", function(suite)
 	suite:case("converts locals that are never reassigned", function(assert)

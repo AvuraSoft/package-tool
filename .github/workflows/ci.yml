@@ -38,7 +38,7 @@ jobs:
           echo "$dir" >> "$GITHUB_PATH"
 
       - name: Check type-level fixtures
-        run: lute run tools/checkFixtures.luau
+        run: lute run .lute/checkFixtures.luau
 
   test:
     strategy:
@@ -60,7 +60,7 @@ jobs:
           target: ${{ matrix.target }}
 
       - name: Generate typedefs
-        run: lute run tools/generateTypedefs
+        run: lute run .lute/generateTypedefs
 
       - name: Test
         run: lute test tests

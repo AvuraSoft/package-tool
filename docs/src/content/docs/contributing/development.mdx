@@ -14,17 +14,17 @@ For working on pkgtool itself. You'll need [Lute](https://lute.luau.org), [luau-
 | Task | Command |
 | --- | --- |
 | Run all tests | `lute test tests` |
-| Check the type-level fixtures (through luau-lsp) | `lute run tools/checkFixtures.luau` |
-| Regenerate the embedded type definitions | `lute run tools/generateTypedefs.luau` |
-| Update golden files after an intended output change | `lute run tools/updateGoldens.luau` |
-| Format the code | `stylua src tests tools` |
+| Check the type-level fixtures (through luau-lsp) | `lute run .lute/checkFixtures.luau` |
+| Regenerate the embedded type definitions | `lute run .lute/generateTypedefs.luau` |
+| Update golden files after an intended output change | `lute run .lute/updateGoldens.luau` |
+| Format the code | `stylua src tests .lute` |
 
 ### Type checking
 
 pkgtool uses the **new type solver**:
 
 ```sh
-luau-lsp analyze --platform=standard --flag:LuauSolverV2=true --settings=.vscode/settings.json src tests tools
+luau-lsp analyze --platform=standard --flag:LuauSolverV2=true --settings=.vscode/settings.json src tests .lute
 ```
 
 ### Embedded type definitions
@@ -39,7 +39,7 @@ The executable carries its own copy of the `defineConfig` types for `pkgtool set
     - config/ the source of truth
 </FileTree>
 
-**Whenever you change `src/types/config/`, run `tools/generateTypedefs.luau`.** A test fails while the generated file is stale.
+**Whenever you change `src/types/config/`, run `.lute/generateTypedefs.luau`.** A test fails while the generated file is stale.
 
 <Aside type="caution" title="Lute version">
 pkgtool needs Lute **1.0.1-nightly.20261119 or newer**, like the version pinned in the repository's toolchain file. Output goes through `io.write`, warnings and errors through `io.ewrite`. Older builds lack `io.ewrite`, and their `io.write` *blocks forever* when stdout is redirected to a file.

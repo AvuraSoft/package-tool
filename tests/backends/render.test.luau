@@ -4,7 +4,7 @@
 	Backend output (src/backends/): golden manifests rendered from tests/fixtures/validAll.pkg.luau, defaults, default
 	excludes, and that every rendered file parses back. Run from the repository root.
 
-	After an intentional output change, regenerate the goldens with `lute run tools/updateGoldens.luau` and review the
+	After an intentional output change, regenerate the goldens with `lute run .lute/updateGoldens.luau` and review the
 	diff.
 ]]
 

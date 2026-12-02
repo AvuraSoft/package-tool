@@ -3,7 +3,7 @@
 
 	`pkgtool init` (src/subcommands/initialize.luau): the manifest template, license detection and that it runs setup
 	(tests/subcommands/setup.test.luau covers setup itself), and that src/generated/typedefs.luau matches
-	src/types/config/ (regenerate it with `lute run tools/generateTypedefs.luau`). Run from the repository root.
+	src/types/config/ (regenerate it with `lute run .lute/generateTypedefs.luau`). Run from the repository root.
 ]]
 
 const fs = require("@std/fs")
@@ -64,13 +64,13 @@ test.suite("generated typedefs", function(suite)
 		for _ in typedefs do
 			count += 1
 		end
-		assert.eq(count, #files, "file count differs; run 'lute run tools/generateTypedefs.luau'")
+		assert.eq(count, #files, "file count differs; run 'lute run .lute/generateTypedefs.luau'")
 
 		for _, relative in files do
 			assert.eq(
 				typedefs[relative],
 				fs.readFileToString(`{SOURCE_TYPES}/{relative}`),
-				`{relative} differs; run 'lute run tools/generateTypedefs.luau'`
+				`{relative} differs; run 'lute run .lute/generateTypedefs.luau'`
 			)
 		end
 	end)
