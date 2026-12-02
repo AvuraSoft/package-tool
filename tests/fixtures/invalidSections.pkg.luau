@@ -25,6 +25,8 @@ return defineConfig({
 		-- expect: Property "pesde.target.environment" expected to be '"luau" | "lune" | "roblox" | "roblox_server"', got '"lute"' instead
 		-- expect: Property "pesde.target.entry" is not a known property of "pesde.target"
 		target = { environment = "lute", entry = "src/init.luau" },
+		-- expect: Property "pesde.authors" entry expected to match pattern "name <email> (website)", got "<jane@example.com>" instead.
+		authors = { "Jane Doe <jane@example.com>", "<jane@example.com>" },
 		-- expect: Property "pesde.dependencies.foo" expected to be
 		dependencies = { foo = { name = "acme/foo" } },
 	},
@@ -34,6 +36,8 @@ return defineConfig({
 		description = "dup",
 		-- expect: Property "ember.target.language" expected to be '("alloy" | "loom" | "luau" | "luwu")?', got '"typescript"' instead
 		target = { environment = "lute", language = "typescript" },
+		-- expect: Property "ember.authors" entry expected to match pattern "GitHub username", got "Jane Doe" instead.
+		authors = { "averlyst", "Jane Doe" },
 	},
 
 	forest = {

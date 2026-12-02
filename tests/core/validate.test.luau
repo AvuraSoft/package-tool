@@ -149,4 +149,48 @@ test.suite("validate", function(suite)
 		assert.strContains(warnings, '"Jane Doe <jane@example.com>" is not a GitHub username')
 		assert.strNotContains(warnings, '"averlyst"')
 	end)
+
+	suite:case("rejects Ember authors that are not GitHub usernames", function(assert)
+		const errors = errorsOf(manifest({
+			ember = { authors = { "averlyst", "Jane Doe" }, target = { environment = "luau" } },
+		}))
+		assert.strContains(
+			errors,
+			'Property "ember.authors[2]" expected to match pattern GitHub username, got "Jane Doe"'
+		)
+		assert.strNotContains(errors, '"averlyst"')
+	end)
+
+	suite:case("accepts pesde authors in name <email> (website) form", function(assert)
+		const authors = {
+			"Jane",
+			"Jane Doe",
+			"Jane Doe <jane@example.com>",
+			"Jane Doe (https://example.com)",
+			"Jane Doe <jane@example.com> (https://example.com)",
+		}
+		assert.eq(errorsOf(manifest({ pesde = { authors = authors, target = { environment = "luau" } } })), "")
+	end)
+
+	suite:case("rejects malformed pesde authors", function(assert)
+		const errors = errorsOf(manifest({
+			pesde = {
+				authors = { "<jane@example.com>", "Jane (https://example.com) <jane@example.com>", "Jane <a b>" },
+				target = { environment = "luau" },
+			},
+		}))
+		const prefix = "expected to match pattern name <email> (website)"
+		assert.strContains(errors, `Property "pesde.authors[1]" {prefix}, got "<jane@example.com>"`)
+		assert.strContains(errors, `Property "pesde.authors[2]" {prefix}`)
+		assert.strContains(errors, `Property "pesde.authors[3]" {prefix}`)
+	end)
+
+	suite:case("warns when pesde would inherit malformed authors", function(assert)
+		const warnings = warningsOf(manifest({
+			authors = { "<jane@example.com>", "Jane Doe <jane@example.com>" },
+			pesde = { target = { environment = "luau" } },
+		}))
+		assert.strContains(warnings, '"<jane@example.com>" does not match pattern name <email> (website)')
+		assert.strNotContains(warnings, '"Jane Doe <jane@example.com>"')
+	end)
 end)
