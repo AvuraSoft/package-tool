@@ -79,6 +79,12 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.ValidateBasic<DefinedManifest, "ember.private", boolean?>
 		| validateTypes.LiteralBoolean?,
 
+	--- (pkgtool) Rewrite requires of dependencies for Ember's layout while publishing. Overrides the base
+	--- `rewriteRequires`.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "ember.rewriteRequires", boolean?>
+		| validateTypes.LiteralBoolean?,
+
 	--- The package's runtime, language, entry point and publish file selection.
 	read target: validateTypes.ValidateRequired<DefinedManifest, "ember.target", Target> | Target,
 

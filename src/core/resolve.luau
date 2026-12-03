@@ -5,7 +5,8 @@
 	* Names are converted to each manager's rules: pesde uses '_' instead of '-', Forest splits `scope/name` into
 	  `author` and `name`.
 	* `publish` comes from the section's `private` if set, then the base `publish`, and defaults to true.
-	* pkgtool-only fields (`pesde.index`, `ember.targets`) move to `options`, `private` is dropped from the output.
+	* pkgtool-only fields (`pesde.index`, `ember.targets`, `rewriteRequires`) move to `options`, `private` is dropped
+	  from the output. `rewriteRequires` comes from the section if set, then the base manifest, and defaults to false.
 
 	Expects a manifest that passed `validate`.
 
@@ -36,10 +37,10 @@ const SHARED_FIELDS = table.freeze({
 
 --- Section fields that configure pkgtool rather than the manager's manifest
 const OPTION_FIELDS = table.freeze({
-	wally = {},
-	pesde = { "index" },
-	ember = { "targets" },
-	forest = {},
+	wally = { "rewriteRequires" },
+	pesde = { "index", "rewriteRequires" },
+	ember = { "targets", "rewriteRequires" },
+	forest = { "rewriteRequires" },
 } :: { [ManagerId]: { string } })
 
 const PESDE_NAME_PATTERN = "^[%l%d_]+/[%l%d_]+$"
@@ -118,6 +119,10 @@ const function resolveManager(manifest: RawManifest, id: ManagerId): (Resolved?,
 		out[field] = nil
 	end
 	out.private = nil
+	-- The base manifest's `rewriteRequires` applies to sections that don't set their own
+	options.rewriteRequires = if options.rewriteRequires ~= nil
+		then options.rewriteRequires
+		else manifest.rewriteRequires == true
 
 	-- stylua: ignore
 	return {

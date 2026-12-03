@@ -39,6 +39,13 @@ export type Manifest<DefinedManifest> = {
 	--- Acts as the default value when not explicitly defined in an individual manager's manifest.
 	read publish: validateTypes.ValidateBasic<DefinedManifest, "publish", boolean?> | validateTypes.LiteralBoolean?,
 
+	--- (pkgtool) While publishing, rewrite the package's requires of its dependencies (`require("@dep")`) into
+	--- relative paths to where each manager installs them, so the package works without aliases. Applies to every
+	--- manager section that doesn't set its own. Defaults to false.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "rewriteRequires", boolean?>
+		| validateTypes.LiteralBoolean?,
+
 	--- The project description, displayed on manifest websites.
 	read description:
 		| validateTypes.ValidateBasic<DefinedManifest, "description", string?>

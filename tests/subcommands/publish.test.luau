@@ -3,7 +3,8 @@
 
 	`pkgtool publish` (src/subcommands/publish.luau), with fake executables: manifests are staged only while commands
 	run, dry runs, failures and --continue, errors reported with exit code 0, filters, private sections, missing and
-	broken tools, preflight checks, validation errors, leftover backups, and hidden secrets. Works in a scratch directory under the system temp directory.
+	broken tools, preflight checks, validation errors, leftover backups, hidden secrets, and source files rewritten
+	for each manager with `rewriteRequires`. Works in a scratch directory under the system temp directory.
 ]]
 
 const fs = require("@std/fs")
@@ -423,5 +424,93 @@ test.suite("publish", function(suite)
 		const text = table.concat(lines, "\n")
 		assert.strContains(text, "wally publish --token ***")
 		assert.strNotContains(text, "super-secret")
+	end)
+end)
+
+test.suite("publish with rewriteRequires", function(suite)
+	const REWRITE_SOURCE = [[
+return {
+	name = "averis/my-lib",
+	version = "1.0.0",
+	license = "MIT",
+	authors = { "averlyst" },
+	rewriteRequires = true,
+	wally = { realm = "shared", dependencies = { weavm = "averis/weavm@0.1.0" } },
+	pesde = {
+		target = { environment = "luau", lib = "src/init.luau" },
+		includes = { "src" },
+		dependencies = { weavm = { name = "averis/weavm", version = "^0.1.0" } },
+	},
+	ember = {
+		target = { environment = "luau", main = "src/init.luau" },
+		dependencies = { weavm = { name = "averis/weavm", version = "^0.1.0" } },
+	},
+	forest = { platform = "roblox", visibility = "public", rewriteRequires = false },
+}
+]]
+	const INIT = 'const weavm = require("@weavm")\nreturn require("@self/parallel")\n'
+	const PARALLEL = 'return require("@weavm") -- pools\n'
+
+	-- The two source files as each command saw them, in call order
+	const function seenSources(): ({ { string } }, (args: { string }, cwd: string) -> ())
+		const seen: { { string } } = {}
+		return seen,
+			function(_args, _cwd)
+				table.insert(seen, { read("src/init.luau") :: string, read("src/parallel/init.luau") :: string })
+			end
+	end
+
+	suite:beforeEach(function()
+		clean()
+		fs.createDirectory(file("src/parallel"), { makeParents = true })
+		fs.writeStringToFile(MANIFEST, REWRITE_SOURCE)
+		fs.writeStringToFile(file("default.project.json"), '{ "name": "my-lib", "tree": { "$path": "src" } }')
+		fs.writeStringToFile(file("src/init.luau"), INIT)
+		fs.writeStringToFile(file("src/parallel/init.luau"), PARALLEL)
+	end)
+
+	suite:afterAll(clean)
+
+	suite:case("stages each manager's rewritten source only while its command runs", function(assert)
+		const seen, onRun = seenSources()
+		const deps, _calls, lines = fakeDeps({ onRun = onRun })
+
+		const code, outcomes = publish.run({ manifests = { MANIFEST } }, deps)
+		assert.eq(code, 0)
+		assert.eq(statuses(outcomes), { "wally:published", "pesde:published", "ember:published", "forest:published" })
+
+		assert.eq(seen[1], {
+			'const weavm = require("./weavm")\nreturn require("@self/parallel")\n',
+			'return require("../weavm") -- pools\n',
+		})
+		assert.eq(seen[2][1], 'const weavm = require("./luau_packages/weavm")\nreturn require("@self/parallel")\n')
+		assert.eq(seen[2][2], 'return require("../luau_packages/weavm") -- pools\n')
+		assert.eq(seen[3][1], 'const weavm = require("./packages/luau/weavm")\nreturn require("@self/parallel")\n')
+		-- forest.rewriteRequires = false: the source as it is
+		assert.eq(seen[4], { INIT, PARALLEL })
+
+		-- The originals are back, and no backups are left
+		assert.eq(read("src/init.luau"), INIT)
+		assert.eq(read("src/parallel/init.luau"), PARALLEL)
+		assert.eq(fs.exists(staging.backupDirectory(DIR)), false)
+
+		const text = table.concat(lines, "\n")
+		assert.strContains(text, "info: pesde: rewrote 2 require(s) in 2 file(s) for its install layout")
+		assert.strContains(text, 'verbose: Ember: src/parallel/init.luau:1: "@weavm" -> "../packages/luau/weavm"')
+	end)
+
+	suite:case("fails a manager whose requires can't be rewritten, before staging anything", function(assert)
+		fs.writeStringToFile(MANIFEST, (string.gsub(REWRITE_SOURCE, ", rewriteRequires = false", "")))
+		fs.writeStringToFile(file("src/parallel/init.luau"), 'return require("@weavm/lute")\n')
+		const deps, calls, lines = fakeDeps()
+
+		const code, outcomes = publish.run({ manifests = { MANIFEST }, continueOnError = true }, deps)
+		assert.eq(code, 1)
+		assert.eq(#calls, 0)
+		assert.eq(statuses(outcomes), { "wally:failed", "pesde:failed", "ember:failed", "forest:failed" })
+		assert.strContains(outcomes[1].detail :: string, 'require("@weavm/lute") reaches inside dependency "weavm"')
+		assert.strContains(outcomes[4].detail :: string, "isn't supported for Forest")
+		assert.strContains(table.concat(lines, "\n"), "error: pesde: src/parallel/init.luau:1:")
+		assert.eq(read("src/parallel/init.luau"), 'return require("@weavm/lute")\n')
 	end)
 end)

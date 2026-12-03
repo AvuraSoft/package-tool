@@ -80,6 +80,7 @@ const WALLY = schema.record({
 	include = STRING_ARRAY,
 	exclude = STRING_ARRAY,
 	private = BOOLEAN,
+	rewriteRequires = BOOLEAN,
 	dependencies = STRING_MAP,
 	server_dependencies = STRING_MAP,
 	dev_dependencies = STRING_MAP,
@@ -139,6 +140,7 @@ const PESDE = schema.record({
 	overrides = PESDE_OVERRIDES,
 	patches = PESDE_PATCHES,
 	index = STRING,
+	rewriteRequires = BOOLEAN,
 }, "pesde section")
 
 -- Ember --
@@ -176,6 +178,7 @@ const EMBER = schema.record({
 	indices = STRING_MAP,
 	dependencies = schema.map(EMBER_SPECIFIER),
 	targets = STRING_ARRAY,
+	rewriteRequires = BOOLEAN,
 }, "ember section")
 
 -- Forest --
@@ -201,6 +204,7 @@ const FOREST = schema.record({
 	visibility = schema.enum({ "public", "private" }),
 	dependencies = schema.map(FOREST_DEPENDENCY, NAME_PATTERN, "scope/name"),
 	private = BOOLEAN,
+	rewriteRequires = BOOLEAN,
 }, "forest section")
 
 -- Base manifest --
@@ -210,6 +214,7 @@ const MANIFEST = schema.record({
 	version = schema.required(VERSION),
 	license = STRING,
 	publish = BOOLEAN,
+	rewriteRequires = BOOLEAN,
 	description = STRING,
 	authors = STRING_ARRAY,
 	repository = STRING,

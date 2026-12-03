@@ -16,6 +16,8 @@ return defineConfig({
 		realm = "client",
 		-- expect: Property "wally.dependencies.Promise" expected to be 'string', got 'number' instead
 		dependencies = { Promise = 4 },
+		-- expect: Property "wally.include" requires property "wally.exclude" to be set.
+		include = { "src" },
 	},
 
 	pesde = {

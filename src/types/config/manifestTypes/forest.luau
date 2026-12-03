@@ -68,6 +68,11 @@ export type Manifest<DefinedManifest> = {
 	read private:
 		| validateTypes.ValidateBasic<DefinedManifest, "forest.private", boolean?>
 		| validateTypes.LiteralBoolean?,
+
+	--- (pkgtool) Not supported for Forest yet: set it to false when the base `rewriteRequires` is true.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "forest.rewriteRequires", boolean?>
+		| validateTypes.LiteralBoolean?,
 }
 
 return nil

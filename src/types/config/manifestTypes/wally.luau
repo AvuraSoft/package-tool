@@ -56,16 +56,29 @@ export type Manifest<DefinedManifest> = {
 
 	--- Globs of files always packaged, even when `exclude` matches them. Not a whitelist on its own: files it doesn't
 	--- match are still packaged unless excluded, so pair it with `exclude = { "*" }` to package only these. `*`
-	--- matches across '/' like `**`. Setting it stops Wally reading `.gitignore`.
-	read include: validateTypes.ValidateBasic<DefinedManifest, "wally.include", { string }?> | { string }?,
+	--- matches across '/' like `**`. Setting it stops Wally reading `.gitignore`. Requires `exclude`.
+	read include:
+		| validateTypes.RequiresProperty<
+			DefinedManifest, "wally.include", "wally.exclude",
+			"Wally still packages files include doesn't match; set exclude = { \"*\" } to package only these."
+		>
+		| validateTypes.ValidateBasic<DefinedManifest, "wally.include", { string }?>
+		| { string }?,
 
 	--- Globs of files left out of the package, unless `include` matches them. An excluded directory skips everything
 	--- below it. pkgtool adds the `.pkg.luau` manifest, and keeps `wally.toml` packaged.
-	read exclude: validateTypes.ValidateBasic<DefinedManifest, "wally.exclude", { string }?> | { string }?,
+	read exclude: validateTypes.ValidateBasic<DefinedManifest, "wally.exclude", { string }?>
+		| { string }?,
 
 	--- Prevents publishing to Wally. Overrides the base `publish`.
 	read private:
 		| validateTypes.ValidateBasic<DefinedManifest, "wally.private", boolean?>
+		| validateTypes.LiteralBoolean?,
+
+	--- (pkgtool) Rewrite requires of `dependencies` for Wally's layout while publishing (needs a
+	--- `default.project.json` whose tree `$path` is the source folder). Overrides the base `rewriteRequires`.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "wally.rewriteRequires", boolean?>
 		| validateTypes.LiteralBoolean?,
 
 	read dependencies:

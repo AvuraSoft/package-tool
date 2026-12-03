@@ -142,6 +142,12 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.ValidateBasic<DefinedManifest, "ember.private", boolean?>
 		| validateTypes.LiteralBoolean?,
 
+	--- (pkgtool) Rewrite requires of dependencies for Ember's layout while publishing. Overrides the base
+	--- `rewriteRequires`.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "ember.rewriteRequires", boolean?>
+		| validateTypes.LiteralBoolean?,
+
 	--- The package's runtime, language, entry point and publish file selection.
 	read target: validateTypes.ValidateRequired<DefinedManifest, "ember.target", Target> | Target,
 
@@ -231,6 +237,11 @@ export type Manifest<DefinedManifest> = {
 	read private:
 		| validateTypes.ValidateBasic<DefinedManifest, "forest.private", boolean?>
 		| validateTypes.LiteralBoolean?,
+
+	--- (pkgtool) Not supported for Forest yet: set it to false when the base `rewriteRequires` is true.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "forest.rewriteRequires", boolean?>
+		| validateTypes.LiteralBoolean?,
 }
 
 return nil
@@ -276,6 +287,13 @@ export type Manifest<DefinedManifest> = {
 	--- Whether to publish the package.
 	--- Acts as the default value when not explicitly defined in an individual manager's manifest.
 	read publish: validateTypes.ValidateBasic<DefinedManifest, "publish", boolean?> | validateTypes.LiteralBoolean?,
+
+	--- (pkgtool) While publishing, rewrite the package's requires of its dependencies (`require("@dep")`) into
+	--- relative paths to where each manager installs them, so the package works without aliases. Applies to every
+	--- manager section that doesn't set its own. Defaults to false.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "rewriteRequires", boolean?>
+		| validateTypes.LiteralBoolean?,
 
 	--- The project description, displayed on manifest websites.
 	read description:
@@ -401,6 +419,12 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.private", boolean?>
 		| validateTypes.LiteralBoolean?,
 
+	--- (pkgtool) Rewrite requires of dependencies for pesde's layout while publishing. Overrides the base
+	--- `rewriteRequires`.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "pesde.rewriteRequires", boolean?>
+		| validateTypes.LiteralBoolean?,
+
 	--- Globs of files to publish. Unmatched files are not published.
 	read includes: validateTypes.ValidateBasic<DefinedManifest, "pesde.includes", { string }?> | { string }?,
 
@@ -515,16 +539,29 @@ export type Manifest<DefinedManifest> = {
 
 	--- Globs of files always packaged, even when `exclude` matches them. Not a whitelist on its own: files it doesn't
 	--- match are still packaged unless excluded, so pair it with `exclude = { "*" }` to package only these. `*`
-	--- matches across '/' like `**`. Setting it stops Wally reading `.gitignore`.
-	read include: validateTypes.ValidateBasic<DefinedManifest, "wally.include", { string }?> | { string }?,
+	--- matches across '/' like `**`. Setting it stops Wally reading `.gitignore`. Requires `exclude`.
+	read include:
+		| validateTypes.RequiresProperty<
+			DefinedManifest, "wally.include", "wally.exclude",
+			"Wally still packages files include doesn't match; set exclude = { \"*\" } to package only these."
+		>
+		| validateTypes.ValidateBasic<DefinedManifest, "wally.include", { string }?>
+		| { string }?,
 
 	--- Globs of files left out of the package, unless `include` matches them. An excluded directory skips everything
 	--- below it. pkgtool adds the `.pkg.luau` manifest, and keeps `wally.toml` packaged.
-	read exclude: validateTypes.ValidateBasic<DefinedManifest, "wally.exclude", { string }?> | { string }?,
+	read exclude: validateTypes.ValidateBasic<DefinedManifest, "wally.exclude", { string }?>
+		| { string }?,
 
 	--- Prevents publishing to Wally. Overrides the base `publish`.
 	read private:
 		| validateTypes.ValidateBasic<DefinedManifest, "wally.private", boolean?>
+		| validateTypes.LiteralBoolean?,
+
+	--- (pkgtool) Rewrite requires of `dependencies` for Wally's layout while publishing (needs a
+	--- `default.project.json` whose tree `$path` is the source folder). Overrides the base `rewriteRequires`.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "wally.rewriteRequires", boolean?>
 		| validateTypes.LiteralBoolean?,
 
 	read dependencies:
@@ -924,6 +961,36 @@ export type Exclusive<Manifest, Property, WithProperty> = fnExclusive<
 	softIndexPath<Manifest, Property>,
 	WithProperty,
 	softIndexPath<Manifest, WithProperty>
+>
+
+type function fnRequiresProperty(property: type, value: type, withProperty: type, withValue: type, reason: type): type
+	const valueTag = value.tag
+	if valueTag == "any" or valueTag == "unknown" or valueTag == "nil" then
+		return value
+	end
+
+	if withValue.tag == "nil" then
+		const reasonText = if reason.tag == "singleton" then `\n{reason:value()}` else ""
+		print(`Property {property} requires property {withProperty} to be set.{reasonText}\n\z
+		Annotate property {property} as \`any\` to silence.`)
+	end
+
+	return value
+end
+
+--[[
+	Property that needs another property.
+
+	Raises a type error if `Property` is not `any`, `unknown`, or `nil`, and `WithProperty` is `nil`. `Reason`, a
+	string literal, is appended to the message.
+	Returns the value of `Property` in `Manifest`.
+]]
+export type RequiresProperty<Manifest, Property, WithProperty, Reason = unknown> = fnRequiresProperty<
+	Property,
+	softIndexPath<Manifest, Property>,
+	WithProperty,
+	softIndexPath<Manifest, WithProperty>,
+	Reason
 >
 
 export type LiteralString = literals.LiteralString

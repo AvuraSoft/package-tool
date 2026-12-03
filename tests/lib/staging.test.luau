@@ -126,6 +126,69 @@ test.suite("staging", function(suite)
 		assert.eq(readPath(backup("forest.json")), "older original")
 	end)
 
+	suite:case("withFiles stages nested files with the manifest and restores them all", function(assert)
+		fs.createDirectory(file("src/parallel"), { makeParents = true })
+		fs.writeStringToFile(file("src/init.luau"), "original init")
+		fs.writeStringToFile(file("src/parallel/init.luau"), "original parallel")
+
+		const seen = staging.withFiles(DIR, {
+			{ name = "pesde.toml", contents = "generated" },
+			{ name = "src/init.luau", contents = "rewritten init" },
+			{ name = "src/parallel/init.luau", contents = "rewritten parallel" },
+		}, function()
+			assert.eq(readPath(backup("src/parallel/init.luau")), "original parallel")
+			return { read("pesde.toml"), read("src/init.luau"), read("src/parallel/init.luau") }
+		end)
+
+		assert.eq(seen, { "generated", "rewritten init", "rewritten parallel" })
+		assert.eq(read("pesde.toml"), nil)
+		assert.eq(read("src/init.luau"), "original init")
+		assert.eq(read("src/parallel/init.luau"), "original parallel")
+		-- Emptied backup folders are removed, nested ones included
+		assert.eq(fs.exists(BACKUP_DIR), false)
+	end)
+
+	suite:case("withFiles restores what it staged when a later file can't be staged", function(assert)
+		fs.writeStringToFile(file("ember.toml"), "original")
+		fs.createDirectory(file("src"), { makeParents = true })
+		fs.writeStringToFile(file("src/init.luau"), "current")
+		fs.createDirectory(backup("src"), { makeParents = true })
+		fs.writeStringToFile(backup("src/init.luau"), "older original")
+
+		local ran = false
+		const ok, err = pcall(staging.withFiles, DIR, {
+			{ name = "ember.toml", contents = "generated" },
+			{ name = "src/init.luau", contents = "rewritten" },
+		}, function(): boolean
+			ran = true
+			return ran
+		end)
+		assert.eq(ok, false)
+		assert.eq(ran, false)
+		assert.strContains(tostring(err), "a backup of src/init.luau from an earlier run exists")
+		assert.eq(read("ember.toml"), "original")
+		assert.eq(read("src/init.luau"), "current")
+		assert.eq(readPath(backup("src/init.luau")), "older original")
+	end)
+
+	suite:case("finds and restores leftover backups of nested files", function(assert)
+		fs.createDirectory(file("src/parallel"), { makeParents = true })
+		fs.writeStringToFile(file("src/parallel/init.luau"), "rewritten")
+		fs.createDirectory(backup("src/parallel"), { makeParents = true })
+		fs.writeStringToFile(backup("src/parallel/init.luau"), "original")
+		fs.writeStringToFile(backup("wally.toml"), "original wally")
+
+		assert.eq(staging.findStaleBackups(DIR), { "src/parallel/init.luau", "wally.toml" })
+
+		staging.restoreStale(DIR, "src/parallel/init.luau")
+		assert.eq(read("src/parallel/init.luau"), "original")
+		assert.eq(fs.exists(backup("src")), false)
+		assert.eq(staging.findStaleBackups(DIR), { "wally.toml" })
+
+		staging.restoreStale(DIR, "wally.toml")
+		assert.eq(fs.exists(BACKUP_DIR), false)
+	end)
+
 	suite:case("finds and restores leftover backups", function(assert)
 		assert.eq(staging.findStaleBackups(DIR), {})
 

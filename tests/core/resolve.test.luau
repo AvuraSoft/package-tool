@@ -97,12 +97,27 @@ test.suite("resolve", function(suite)
 			ember = { target = { environment = "luau" }, targets = { "roblox" } },
 			forest = { platform = "roblox", private = true },
 		}))
-		assert.eq(resolved[1].options, { index = "acme" })
+		assert.eq(resolved[1].options, { index = "acme", rewriteRequires = false })
 		assert.eq(resolved[1].manifest.index, nil)
 		assert.eq(resolved[1].manifest.private, nil)
-		assert.eq(resolved[2].options, { targets = { "roblox" } })
+		assert.eq(resolved[2].options, { targets = { "roblox" }, rewriteRequires = false })
 		assert.eq(resolved[2].manifest.targets, nil)
 		assert.eq(resolved[3].manifest.private, nil)
+	end)
+
+	suite:case("resolves rewriteRequires from the section, then the base, then false", function(assert)
+		const resolved = resolve.resolve(manifest({
+			rewriteRequires = true,
+			wally = { realm = "shared" },
+			pesde = { target = { environment = "luau" }, rewriteRequires = false },
+		}))
+		assert.eq(resolved[1].options.rewriteRequires, true)
+		assert.eq(resolved[1].manifest.rewriteRequires, nil)
+		assert.eq(resolved[2].options.rewriteRequires, false)
+		assert.eq(resolved[2].manifest.rewriteRequires, nil)
+
+		const default = resolve.resolve(manifest({ wally = { realm = "shared" } }))
+		assert.eq(default[1].options.rewriteRequires, false)
 	end)
 
 	suite:case("resolves publish from private, then publish, then true", function(assert)

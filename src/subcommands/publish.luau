@@ -4,9 +4,12 @@
 	For each manifest: load, validate (errors abort that manifest, warnings are shown), resolve each manager section,
 	then for each manager in order (wally, pesde, ember, forest) that should be published:
 	1. Check for problems the manager would hit (`preflight`).
-	2. Write its manifest file next to the `.pkg.luau` only while its command runs (see `src/lib/staging.luau`), and
-	   find its executable from the manifest's directory with that file in place.
-	3. Run its publish command, or its own dry run with `--dry-run` (managers without one print the manifest instead).
+	2. With `rewriteRequires`, rewrite the package's requires of its dependencies for the manager's install layout
+	   (see `src/core/requires.luau`). Problems found there fail the manager before anything is staged.
+	3. Write its manifest file next to the `.pkg.luau`, and the rewritten source files over the originals, only while
+	   its command runs (see `src/lib/staging.luau`), and find its executable from the manifest's directory with those
+	   files in place.
+	4. Run its publish command, or its own dry run with `--dry-run` (managers without one print the manifest instead).
 	   A command fails when it exits with a non-zero code, or when its output shows an error (`outputError`, for
 	   managers that exit with code 0 on failure).
 
@@ -25,6 +28,7 @@ const backends = require("../backends")
 const exec = require("../lib/exec")
 const loader = require("../core/loader")
 const output = require("../output")
+const requires = require("../core/requires")
 const resolve = require("../core/resolve")
 const staging = require("../lib/staging")
 const validate = require("../core/validate")
@@ -154,6 +158,28 @@ const function publishTarget(ctx: Context, manifest: string, dir: string, source
 		end
 	end
 
+	-- Requires of dependencies, rewritten for this manager's install layout
+	local sourceFiles: { staging.File } = {}
+	if r.options.rewriteRequires then
+		const plan = requires.plan(dir, r)
+		for _, alias in plan.kept do
+			out.verbose(`{label}: left {alias} requires as they are (not a dependency)`)
+		end
+		if #plan.errors > 0 then
+			for _, problem in plan.errors do
+				out.error(`{label}: {problem}`)
+			end
+			record(ctx, manifest, r.manager, "failed", plan.errors[1])
+			return
+		end
+
+		for _, change in plan.changes do
+			out.verbose(`{label}: {change.file}:{change.line}: "{change.from}" -> "{change.to}"`)
+		end
+		out.info(`{label}: rewrote {#plan.changes} require(s) in {#plan.files} file(s) for its install layout`)
+		sourceFiles = plan.files
+	end
+
 	const contents = backend.render(r, { sourceFile = sourceFile, gitignore = readGitignore(dir) })
 	const secrets = if backend.secrets then backend.secrets(r, deps.env) else {}
 
@@ -205,8 +231,10 @@ const function publishTarget(ctx: Context, manifest: string, dir: string, source
 
 	-- The executable is looked for with the generated manifest in place, since some managers read it even to print
 	-- their version (pesde fails on an outdated or invalid `pesde.toml` the generated one replaces)
+	const staged: { staging.File } = { { name = backend.manifestFile, contents = contents } }
+	table.move(sourceFiles, 1, #sourceFiles, 2, staged)
 	local command = ""
-	const ok, result = pcall(staging.withManifest, dir, backend.manifestFile, contents, function(): exec.RunResult?
+	const ok, result = pcall(staging.withFiles, dir, staged, function(): exec.RunResult?
 		const executable = locate()
 		if not executable then
 			return nil

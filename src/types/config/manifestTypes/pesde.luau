@@ -93,6 +93,12 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.private", boolean?>
 		| validateTypes.LiteralBoolean?,
 
+	--- (pkgtool) Rewrite requires of dependencies for pesde's layout while publishing. Overrides the base
+	--- `rewriteRequires`.
+	read rewriteRequires:
+		| validateTypes.ValidateBasic<DefinedManifest, "pesde.rewriteRequires", boolean?>
+		| validateTypes.LiteralBoolean?,
+
 	--- Globs of files to publish. Unmatched files are not published.
 	read includes: validateTypes.ValidateBasic<DefinedManifest, "pesde.includes", { string }?> | { string }?,
 

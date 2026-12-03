@@ -381,6 +381,36 @@ export type Exclusive<Manifest, Property, WithProperty> = fnExclusive<
 	softIndexPath<Manifest, WithProperty>
 >
 
+type function fnRequiresProperty(property: type, value: type, withProperty: type, withValue: type, reason: type): type
+	const valueTag = value.tag
+	if valueTag == "any" or valueTag == "unknown" or valueTag == "nil" then
+		return value
+	end
+
+	if withValue.tag == "nil" then
+		const reasonText = if reason.tag == "singleton" then `\n{reason:value()}` else ""
+		print(`Property {property} requires property {withProperty} to be set.{reasonText}\n\z
+		Annotate property {property} as \`any\` to silence.`)
+	end
+
+	return value
+end
+
+--[[
+	Property that needs another property.
+
+	Raises a type error if `Property` is not `any`, `unknown`, or `nil`, and `WithProperty` is `nil`. `Reason`, a
+	string literal, is appended to the message.
+	Returns the value of `Property` in `Manifest`.
+]]
+export type RequiresProperty<Manifest, Property, WithProperty, Reason = unknown> = fnRequiresProperty<
+	Property,
+	softIndexPath<Manifest, Property>,
+	WithProperty,
+	softIndexPath<Manifest, WithProperty>,
+	Reason
+>
+
 export type LiteralString = literals.LiteralString
 export type LiteralBoolean = literals.LiteralBoolean
 export type License = licenses.License
