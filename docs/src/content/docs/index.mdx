@@ -54,8 +54,8 @@ Every Luau package manager has its own manifest: `wally.toml`, `pesde.toml`, `em
 	<Card title="Your files stay safe" icon="padlock">
 		Already have a `wally.toml`? pkgtool backs it up and **restores it afterwards**, even on failure or <kbd>Ctrl</kbd>+<kbd>C</kbd>.
 	</Card>
-	<Card title="Effortless version bumps" icon="code-branch">
-		`pkgtool version bump` for your next release, **without opening any manifests**.
+	<Card title="Custom aliases that ship" icon="puzzle">
+		Write `require("@signal")` instead of fragile Instance paths. pkgtool [rewrites these requires](/package-tool/manifest/managers/#rewriting-requires) when publishing, so **your users need no setup**.
 	</Card>
 </CardGrid>
 
