@@ -28,6 +28,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `rewriteRequires` (base field, overridable per section): while publishing, requires of the package's dependencies
+  (`require("@dep")`) become relative paths to where each manager installs them (Wally, pesde and Ember; not yet
+  Forest), so a published package works without alias configuration on Lute and Roblox alike. Rewritten source files
+  are staged and restored like generated manifests. Requires of paths inside a dependency (`@dep/sub`) fail publishing.
+- Type error when `wally.include` is set without `wally.exclude`, since Wally still packages every file `include`
+  doesn't match.
+
+### Changed
+
+- `--restore-backups` also restores source files left behind by an interrupted `rewriteRequires` run, such as
+  `src/init.luau`, not just manifest files.
+
 ## [0.1.3] - 2026-12-02
 
 ### Added
