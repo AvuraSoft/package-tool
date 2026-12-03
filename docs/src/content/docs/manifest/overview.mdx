@@ -62,6 +62,7 @@ Top-level fields, shared by every manager.
 | `description` | Passed to the managers that support it. |
 | `authors` | Passed to the managers that support it. |
 | `repository` | Passed to the managers that support it. |
+| `rewriteRequires` | Rewrite requires of dependencies for each manager's install layout while publishing. Defaults to `false`; a section's own `rewriteRequires` takes precedence. See [Rewriting requires](../managers/#rewriting-requires). |
 | `publish` | Whether to publish to each manager that has a section. Defaults to `true`. A section's own `private` field **takes precedence**, so `private = true` skips just that manager. |
 
 ## Manager sections

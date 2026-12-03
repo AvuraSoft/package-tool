@@ -37,6 +37,48 @@ Your editor flags the duplicate. If it's intentional, silence the warning by ann
 
 For managers that support excludes (Wally and Ember), the `.pkg.luau` file is **automatically left out** of the published package.
 
+### Rewriting requires
+
+You may know Roblox's built-in aliases, such as `@self`, `@game` and `@rbx`. You can also **define your own** in a `.luaurc` (or `.config.luau`), giving each dependency a short name:
+
+```json title=".luaurc"
+{
+	"aliases": {
+		"signal": "./luau_packages/signal"
+	}
+}
+```
+
+Then any file can `require("@signal")`. Compared with Instance paths like `script.Parent.Parent.Packages.signal` or relative paths like `"../../luau_packages/signal"`, custom aliases:
+
+- **Don't depend on where a file sits.** Move a module or reorganise folders, and its requires still work.
+- **Work outside Roblox.** They're plain string requires, so the same code runs in Lute, in tests and in CI, where `game` doesn't exist.
+- **Give your editor full types.** luau-lsp reads the same config, so it knows exactly which module each alias points to.
+- **Read as names.** `require("@signal")` says what it loads, not where it happens to be.
+
+There's one catch for packages: aliases come from the config of the project that runs the code, **not from your package**. A consumer using Lute would have to alias your dependencies in their own config, and Roblox doesn't read alias configs at all. So a package published with `require("@signal")` breaks for its users. `rewriteRequires` lets you keep writing custom aliases and still publish a package that works.
+
+Wally, pesde and Ember each install a link to every dependency at a fixed place relative to your package, named after the dependency's key in your manifest. With `rewriteRequires` on, pkgtool rewrites each `require("@dep")` into a relative path to that link while publishing, so the published package finds its dependencies wherever it's installed:
+
+```luau ins={3}
+name = "scope/name",
+version = "1.0.0",
+rewriteRequires = true,
+```
+
+| Manager | Link to `dep` | Rewritten from `src/init.luau` | Needs |
+| --- | --- | --- | --- |
+| Wally | Beside the package's Instance | `./dep` | A `default.project.json` whose tree `$path` is your source folder (e.g. `"src"`) |
+| pesde | `<package>/<environment>_packages/dep` | `./luau_packages/dep` | `target.lib` |
+| Ember | `<package>/packages/<environment>/dep`, using the dependency's `target` if it sets one | `./packages/luau/dep` | `target.main` |
+| Forest | Not supported yet | | `forest.rewriteRequires = false` if the base field is on |
+
+- **Which requires**: string requires whose alias is a key in the section's runtime dependencies: Wally's `dependencies`, pesde's `dependencies` and `peer_dependencies`, and Ember's `dependencies`. Aliases match case-insensitively. Everything else, such as Roblox's built-in aliases, `@lute/...` and dev dependencies, is left alone.
+- **Which files**: every `.luau` and `.lua` file in the folder holding the entry module (`src` for `src/init.luau`) and its subfolders. That folder can't be the project root.
+- **What fails**: a require of a path inside a dependency (`require("@dep/sub")`), since installed packages only expose their entry: require `"@dep"` and index the module instead. A missing requirement from the table, or a file that can't be parsed, fails too. Either way, only that manager fails, before any file is written.
+
+Rewritten files replace your originals only while the manager's command runs, and are **restored afterwards**, just like generated manifests, so nothing you've committed changes. Each rewrite is listed in the output; preview them with `--dry-run`.
+
 ## Wally
 
 - `realm` defaults to `"shared"`; `registry` defaults to the public index.
@@ -57,6 +99,8 @@ wally = {
 ```
 
 In Wally's globs, `*` **matches across `/`**, just like `**`.
+
+Setting `include` without `exclude` is a **type error**. Annotate `include` as `any` to allow it anyway.
 </Aside>
 
 ## pesde

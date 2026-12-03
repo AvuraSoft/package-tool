@@ -22,7 +22,7 @@ Publishes the package to **every manager** defined in your `.pkg.luau` manifest.
 | `-c`, `--continue` | Keep going after a failure. *By default, any failure stops the run.* |
 | `-o`, `--only <list>` | Publish only to these comma-separated managers, e.g. `--only wally,pesde`. |
 | `-s`, `--skip <list>` | Don't publish to these managers, e.g. `--skip forest`. |
-| `--restore-backups` | Restore manifest files left behind by an interrupted run, then exit. See [Existing manifest files](#existing-manifest-files). |
+| `--restore-backups` | Restore manifest and source files left behind by an interrupted run, then exit. See [Existing manifest files](#existing-manifest-files). |
 
 Manager names are `wally`, `pesde`, `ember` and `forest`. An unknown name is a usage error.
 
@@ -32,7 +32,7 @@ For every manifest, pkgtool:
 
 1. **Loads and validates it.** Errors block that manifest; warnings (e.g. an unrecognised license) are printed without interrupting.
 2. **Skips managers you've ruled out** with `--only` or `--skip`, or by marking a section [private](../../manifest/overview/#base-fields).
-3. **Publishes to each remaining manager in turn**: writes its manifest file next to your `.pkg.luau`, runs its publish command, then removes the file.
+3. **Publishes to each remaining manager in turn**: writes its manifest file next to your `.pkg.luau` (and, with [`rewriteRequires`](../../manifest/managers/#rewriting-requires), your source files with rewritten requires), runs its publish command, then removes or restores those files.
 
 Finally, a summary lists each manager as *published*, *dry run*, *skipped* (with the reason) or *failed*.
 
@@ -51,7 +51,7 @@ Files a dry run creates are cleaned up; files that were already there are left a
 
 ## Existing manifest files
 
-Already have a `wally.toml` (or another manager's file)? While pkgtool runs, it moves that file to a backup outside your project, then **puts it back afterwards**, even if a command fails or you press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+Already have a `wally.toml` (or another manager's file)? While pkgtool runs, it moves that file to a backup outside your project, then **puts it back afterwards**, even if a command fails or you press <kbd>Ctrl</kbd>+<kbd>C</kbd>. Source files replaced by [`rewriteRequires`](../../manifest/managers/#rewriting-requires) are backed up and restored the same way.
 
 <Aside type="caution" title="If pkgtool is killed mid-run">
 If pkgtool is killed before restoring a file, the next `publish` **refuses to run** until you recover it:
