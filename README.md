@@ -40,6 +40,8 @@ and `forest.json`, runs each manager's publish command, then cleans up. **The `.
 - **One command, four registries**: publish to Wally, pesde, Ember and Forest, or pick some with `--only`/`--skip`.
 - **Dry runs**: `--dry-run` runs each manager's own dry run before anything goes live.
 - **Safe with existing files**: an existing `wally.toml` or similar is backed up and restored, even on failure or Ctrl+C.
+- **Dependencies that resolve anywhere**: with `rewriteRequires`, requires of dependencies (`require("@dep")`) are
+  rewritten for each manager's install layout while publishing, so consumers need no alias setup.
 - **Version bumping**: `pkgtool version bump minor` edits the manifest without touching comments or formatting.
 
 ## Install
