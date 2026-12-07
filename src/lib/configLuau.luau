@@ -364,6 +364,19 @@ const function applySplices(source: string, splices: { Splice }): string
 end
 
 --[[
+	Describes an alias's value: its text when it's a string literal (following locals), otherwise its source.
+]]
+const function lookupOf(source: string, target: Target, value: CstExpr): Lookup
+	const resolved = resolve(value, target.root)
+	if resolved.tag == "string" then
+		return { current = (resolved :: syntax.CstExprConstantString).value.text, literal = true }
+	end
+
+	const start, finish = range(target.lineStarts, value.location)
+	return { current = string.sub(source, start, finish - 1), literal = false }
+end
+
+--[[
 	Looks up the alias `name` in `.config.luau` source code.
 
 	@return The alias's current value, or nil and an error when the file can't be parsed or its aliases can't be
@@ -380,13 +393,40 @@ const function findAlias(source: string, name: string): (Lookup?, string?)
 		return { current = nil, literal = false }, nil
 	end
 
-	const resolved = resolve(value, target.root)
-	if resolved.tag == "string" then
-		return { current = (resolved :: syntax.CstExprConstantString).value.text, literal = true }, nil
+	return lookupOf(source, target, value), nil
+end
+
+--[[
+	Lists every alias set in `.config.luau` source code, by name as written. Entries whose key isn't a plain name or
+	string literal are skipped.
+
+	@return The aliases (empty when the `luau` or `aliases` table is missing), or nil and an error like `findAlias`'s.
+]]
+const function listAliases(source: string): ({ [string]: Lookup }?, string?)
+	const target, err = locate(source, "")
+	if not target then
+		return nil, err
 	end
 
-	const start, finish = range(target.lineStarts, value.location)
-	return { current = string.sub(source, start, finish - 1), literal = false }, nil
+	const aliases: { [string]: Lookup } = {}
+	if #target.missing > 0 then
+		return aliases, nil
+	end
+
+	for _, entry in target.container.entries do
+		if entry.kind == "record" then
+			const record = entry :: syntax.CstTableExprRecordItem
+			aliases[record.key.text] = lookupOf(source, target, record.value)
+		elseif entry.kind == "general" then
+			const general = entry :: syntax.CstTableExprGeneralItem
+			const keyExpr = unwrap(general.key)
+			if keyExpr.tag == "string" then
+				aliases[(keyExpr :: syntax.CstExprConstantString).value.text] = lookupOf(source, target, general.value)
+			end
+		end
+	end
+
+	return aliases, nil
 end
 
 --[[
@@ -450,6 +490,7 @@ end
 
 return table.freeze({
 	findAlias = findAlias,
+	listAliases = listAliases,
 	setAlias = setAlias,
 	create = create,
 })

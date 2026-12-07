@@ -277,6 +277,60 @@ test.suite("requires.plan", function(suite)
 		assert.strContains(plan.errors[1], "src/bad.luau:1:")
 	end)
 
+	suite:case("doesn't warn about aliases for targets that don't run on Roblox", function(assert)
+		writeFile("src/.config.luau", 'return { luau = { aliases = { shared = "../shared" } } }\n')
+		const plan = requires.plan(DIR, pesde())
+		assert.eq(plan.errors, {})
+		assert.eq(plan.warnings, {})
+	end)
+
+	suite:case("warns on Roblox about kept aliases no shipped config defines", function(assert)
+		const plan = requires.plan(DIR, pesde("roblox"))
+		assert.eq(plan.errors, {})
+		assert.eq(#plan.warnings, 1)
+		assert.strContains(plan.warnings[1], "src/parallel/worker.luau: requires of @lute are left as they are")
+	end)
+
+	suite:case("checks shipped configs on Roblox, and never rewrites them", function(assert)
+		writeFile(
+			"src/.config.luau",
+			table.concat({
+				"return { luau = { aliases = {",
+				'\tutil = "./util",',
+				'\tweavm = "../roblox_packages/weavm",',
+				'\tPackages = "../Packages",',
+				'\thome = "~/libs",',
+				'\tdynamic = os.getenv("X"),',
+				"} } }",
+				"",
+			}, "\n")
+		)
+		writeFile("src/parallel/.config.lua", 'return { luau = { aliases = { lute = "./lute" } } }\n')
+		writeFile("src/util.luau", 'return require("@util/x") and require("@Packages/y")\n')
+
+		const plan = requires.plan(DIR, pesde("roblox"))
+		assert.eq(plan.errors, {})
+		for _, file in plan.files do
+			assert.eq(string.find(file.name, ".config", 1, true), nil)
+		end
+
+		-- @util resolves inside the package, and @lute is defined beside worker.luau
+		const text = table.concat(plan.warnings, "\n")
+		assert.strContains(text, 'src/.config.luau: alias "Packages" points to "../Packages", outside')
+		assert.strContains(text, 'src/.config.luau: alias "home" points to "~/libs"')
+		assert.strContains(text, 'src/.config.luau: alias "dynamic" isn\'t a string literal')
+		assert.strContains(text, "src/util.luau: requires of @Packages are left as they are")
+		assert.eq(#plan.warnings, 4)
+	end)
+
+	suite:case("accepts Wally config aliases that reach a dependency's link", function(assert)
+		writeFile("default.project.json", '{ "name": "my-lib", "tree": { "$path": "src" } }')
+		writeFile("src/.config.luau", 'return { luau = { aliases = { lute = "../Weavm" } } }\n')
+		const plan = requires.plan(DIR, wally())
+		assert.eq(plan.errors, {})
+		assert.eq(plan.warnings, {})
+	end)
+
 	suite:case("fails when the source folder doesn't exist", function(assert)
 		const r = resolved("pesde", { target = { environment = "luau", lib = "lib/init.luau" } })
 		assert.strContains(requires.plan(DIR, r).errors[1], "the source folder lib doesn't exist")

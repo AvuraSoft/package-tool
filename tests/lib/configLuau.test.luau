@@ -81,6 +81,38 @@ return (config :: any)
 	end)
 end)
 
+test.suite("configLuau listAliases", function(suite)
+	suite:case("lists plain and bracketed keys, following locals", function(assert)
+		const source = table.concat({
+			'const shared = "./shared"',
+			"return {",
+			"\tluau = {",
+			"\t\taliases = {",
+			"\t\t\tShared = shared,",
+			'\t\t\t["my-dep"] = "../Packages/dep",',
+			'\t\t\tother = os.getenv("X"),',
+			"\t\t},",
+			"\t},",
+			"}",
+		}, "\n")
+
+		assert.eq(configLuau.listAliases(source), {
+			Shared = { current = "./shared", literal = true },
+			["my-dep"] = { current = "../Packages/dep", literal = true },
+			other = { current = 'os.getenv("X")', literal = false },
+		})
+	end)
+
+	suite:case("returns no aliases when the tables are missing, and errors like findAlias", function(assert)
+		assert.eq(configLuau.listAliases("return { luau = { languagemode = 'strict' } }"), {})
+		assert.eq(configLuau.listAliases("return {}"), {})
+
+		const aliases, err = configLuau.listAliases("return 1")
+		assert.eq(aliases, nil)
+		assert.strContains(err :: string, "instead of a table constructor")
+	end)
+end)
+
 test.suite("configLuau setAlias", function(suite)
 	suite:case("replaces an existing value and keeps everything else", function(assert)
 		const source =

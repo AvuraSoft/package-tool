@@ -28,6 +28,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `rewriteRequires` warnings for Roblox targets (Wally, and pesde or Ember with a `roblox` or `roblox_server`
+  environment), now that Roblox reads `.config` ModuleScripts for require-by-string aliases: a `.config.luau` or
+  `.config.lua` in the source folder whose aliases point outside the package (other than at a dependency's link),
+  and alias requires left unchanged that no config shipped in the package defines.
+
+### Fixed
+
+- `rewriteRequires` no longer parses `.config.luau` and `.config.lua` files in the source folder as source files.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

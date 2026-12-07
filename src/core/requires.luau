@@ -2,10 +2,20 @@
 	Rewrites a package's requires of its dependencies for each manager's install layout (`rewriteRequires`).
 
 	Source code requires dependencies by alias (`require("@weavm")`), which resolves only where an alias config
-	exists: Lute reads the root project's `.luaurc` or `.config.luau`, and Roblox reads none. Every manager installs a
-	link to each of a package's dependencies at a fixed place relative to the package, named after the dependency's
-	key in the manifest. So while publishing, each alias require of a dependency becomes a relative require of that
-	link, and the published package finds its dependencies wherever it's installed, with no setup by the consumer.
+	defines it: Lute reads the root project's `.luaurc` or `.config.luau`, and Roblox reads the `.config` ModuleScript
+	closest to the requiring script (the `.config.luau` format), both belonging to whoever runs the code, not to the
+	package. Every manager installs a link to each of a package's dependencies at a fixed place relative to the
+	package, named after the dependency's key in the manifest. So while publishing, each alias require of a dependency
+	becomes a relative require of that link, and the published package finds its dependencies wherever it's installed,
+	with no setup by the consumer.
+
+	Roblox targets (Wally, and pesde or Ember with a `roblox` or `roblox_server` environment) also get warnings,
+	since Roblox reads alias configs that ship inside the package:
+	* A `.config.luau` or `.config.lua` in the source folder applies in every installed copy, so an alias in it that
+	  points outside the package (e.g. at the author's own `Packages` folder) is broken there. Aliases pointing inside
+	  the source folder, or at a dependency's link, are fine.
+	* An alias require left as it is that no shipped config in or above its file defines resolves only if the
+	  consumer's game happens to define the same alias.
 
 	Where each manager puts the link to dependency `dep` (checked with wally 0.3.2, pesde 0.7.4 and Ember by
 	installing real packages; in a Wally-shaped tree in Roblox Studio for Wally):
@@ -45,6 +55,7 @@ const SyntaxTypes = require("@std/syntax/types")
 const utils = require("@std/syntax/utils")
 
 const CoreTypes = require("./types")
+const configLuau = require("../lib/configLuau")
 
 -- Types --
 type Resolved = CoreTypes.Resolved
@@ -86,6 +97,8 @@ export type Plan = {
 	files: { { name: string, contents: string } },
 	changes: { Change },
 	errors: { string },
+	--- Alias problems that only show in installed copies on Roblox, see the top of this file
+	warnings: { string },
 	--- Aliases left as they are in any file, sorted
 	kept: { string },
 }
@@ -102,6 +115,12 @@ const RUNTIME_DEPENDENCIES = table.freeze({
 
 --- Aliases that resolve without an alias config: the module's own folder, and Roblox's DataModel
 const BUILTIN_ALIASES = table.freeze({ self = true, game = true } :: { [string]: boolean })
+
+--- Environments whose packages run on Roblox
+const ROBLOX_ENVIRONMENTS = table.freeze({ roblox = true, roblox_server = true } :: { [string]: boolean })
+
+--- File names Rojo syncs as the `.config` ModuleScript Roblox reads aliases from
+const CONFIG_FILES = table.freeze({ [".config.luau"] = true, [".config.lua"] = true } :: { [string]: boolean })
 
 -- Functions --
 
@@ -130,6 +149,104 @@ end
 
 const function isLuauFile(name: string): boolean
 	return string.match(name, "%.luau$") ~= nil or string.match(name, "%.lua$") ~= nil
+end
+
+const function isConfigFile(relativePath: string): boolean
+	const parts = segments(relativePath)
+	return CONFIG_FILES[parts[#parts]] == true
+end
+
+--[[
+	Whether the package runs on Roblox, where alias configs shipped in the package take effect.
+]]
+const function runsOnRoblox(r: Resolved): boolean
+	if r.manager == "wally" then
+		return true
+	end
+
+	const target = r.manifest.target
+	return type(target) == "table" and ROBLOX_ENVIRONMENTS[target.environment] == true
+end
+
+--[[
+	Joins a relative path onto a folder, both relative to the project directory.
+
+	@return The joined path ('/'-separated), or nil when it climbs above the project directory.
+]]
+const function joinPath(folder: string, relativePath: string): string?
+	const parts = segments(folder)
+	for _, segment in segments(relativePath) do
+		if segment == ".." then
+			if #parts == 0 then
+				return nil
+			end
+			table.remove(parts)
+		else
+			table.insert(parts, segment)
+		end
+	end
+
+	return table.concat(parts, "/")
+end
+
+const function isInside(target: string, folder: string): boolean
+	return target == folder or string.sub(target, 1, #folder + 1) == `{folder}/`
+end
+
+--[[
+	Checks the aliases of a `.config.luau` shipped in the source folder, which apply in every installed copy on Roblox.
+
+	@param configFile The config's path relative to the project directory.
+	@param defined Collects the aliases that resolve in installed copies, by lowercase name.
+	@return Warnings for aliases that don't.
+]]
+const function checkConfig(source: string, configFile: string, l: Layout, defined: { [string]: boolean }): { string }
+	const warnings: { string } = {}
+	const aliases, err = configLuau.listAliases(source)
+	if not aliases then
+		return { `{configFile} {err}, so its aliases can't be checked; Roblox reads it in installed copies` }
+	end
+
+	const linkPaths: { [string]: boolean } = {}
+	for _, link in l.links do
+		linkPaths[link.path] = true
+	end
+
+	const folder = dirname(configFile)
+	const names: { string } = {}
+	for name in aliases do
+		table.insert(names, name)
+	end
+	table.sort(names)
+
+	for _, name in names do
+		const lookup = aliases[name]
+		const value = lookup.current :: string
+		if not lookup.literal then
+			table.insert(
+				warnings,
+				`{configFile}: alias "{name}" isn't a string literal, so pkgtool can't check that it resolves in \z
+				installed copies; Roblox reads this config there`
+			)
+			continue
+		end
+
+		-- Home-relative and absolute paths only exist on the author's machine
+		const isRelative = not string.find(value, "^[~/\\]") and not string.find(value, "^%a:")
+		const target = if isRelative then joinPath(folder, value) else nil
+		if target and (isInside(target, l.sourceRoot) or linkPaths[target]) then
+			defined[string.lower(name)] = true
+			continue
+		end
+
+		table.insert(
+			warnings,
+			`{configFile}: alias "{name}" points to "{value}", outside the package's source folder \z
+			{l.sourceRoot}; Roblox reads this config in installed copies, where that path won't exist`
+		)
+	end
+
+	return warnings
 end
 
 --[[
@@ -358,7 +475,7 @@ end
 	Plans the rewrite of a package's source for one manager, reading files from the project directory `dir`.
 ]]
 const function plan(dir: string, r: Resolved): Plan
-	const result: Plan = { files = {}, changes = {}, errors = {}, kept = {} }
+	const result: Plan = { files = {}, changes = {}, errors = {}, warnings = {}, kept = {} }
 
 	local projectTree: string? = nil
 	if r.manager == "wally" then
@@ -382,14 +499,55 @@ const function plan(dir: string, r: Resolved): Plan
 		return result
 	end
 
+	const files = listSourceFiles(dir, l.sourceRoot, {})
+	const onRoblox = runsOnRoblox(r)
+
+	-- Aliases that shipped configs resolve in installed copies, by the config's folder
+	const definedIn: { [string]: { [string]: boolean } } = {}
+	if onRoblox then
+		for _, file in files do
+			if isConfigFile(file) then
+				const defined: { [string]: boolean } = {}
+				const source = fs.readFileToString(path.format(path.join(dir, file)))
+				const warnings = checkConfig(source, file, l, defined)
+				table.move(warnings, 1, #warnings, #result.warnings + 1, result.warnings)
+				definedIn[dirname(file)] = defined
+			end
+		end
+	end
+
+	-- Whether a shipped config in the file's folder or one above it (within the source folder) defines the alias
+	const function isDefinedFor(file: string, alias: string): boolean
+		local folder = dirname(file)
+		while isInside(folder, l.sourceRoot) do
+			const defined = definedIn[folder]
+			if defined and defined[alias] then
+				return true
+			end
+			folder = dirname(folder)
+		end
+		return false
+	end
+
 	const kept: { [string]: boolean } = {}
-	for _, file in listSourceFiles(dir, l.sourceRoot, {}) do
+	for _, file in files do
+		if isConfigFile(file) then
+			continue
+		end
+
 		const source = fs.readFileToString(path.format(path.join(dir, file)))
 		const fileResult = rewrite(source, file, l)
 		table.move(fileResult.errors, 1, #fileResult.errors, #result.errors + 1, result.errors)
 		table.move(fileResult.changes, 1, #fileResult.changes, #result.changes + 1, result.changes)
 		for _, alias in fileResult.kept do
 			kept[alias] = true
+			if onRoblox and not isDefinedFor(file, string.lower(string.sub(alias, 2))) then
+				table.insert(
+					result.warnings,
+					`{file}: requires of {alias} are left as they are, and no config shipped in the package defines \z
+					it, so on Roblox they resolve only if the consumer's game defines {alias}`
+				)
+			end
 		end
 		if fileResult.source ~= source then
 			table.insert(result.files, { name = file, contents = fileResult.source })

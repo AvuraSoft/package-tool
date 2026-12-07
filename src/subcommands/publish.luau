@@ -5,7 +5,8 @@
 	then for each manager in order (wally, pesde, ember, forest) that should be published:
 	1. Check for problems the manager would hit (`preflight`).
 	2. With `rewriteRequires`, rewrite the package's requires of its dependencies for the manager's install layout
-	   (see `src/core/requires.luau`). Problems found there fail the manager before anything is staged.
+	   (see `src/core/requires.luau`). Problems found there fail the manager before anything is staged; alias problems
+	   that would only show in installed copies on Roblox are warnings.
 	3. Write its manifest file next to the `.pkg.luau`, and the rewritten source files over the originals, only while
 	   its command runs (see `src/lib/staging.luau`), and find its executable from the manifest's directory with those
 	   files in place.
@@ -164,6 +165,9 @@ const function publishTarget(ctx: Context, manifest: string, dir: string, source
 		const plan = requires.plan(dir, r)
 		for _, alias in plan.kept do
 			out.verbose(`{label}: left {alias} requires as they are (not a dependency)`)
+		end
+		for _, warning in plan.warnings do
+			out.warn(`{label}: {warning}`)
 		end
 		if #plan.errors > 0 then
 			for _, problem in plan.errors do
