@@ -2,6 +2,7 @@
 	Forest backend: renders `forest.json` and publishes with `forest publish --yes`.
 	https://docs.forest.dev/concepts/manifest
 
+	* Installing runs `forest install` (`--frozen` installs exactly what `forest-lock.json` pins).
 	* Forest has no dry run, so a dry run prints the rendered `forest.json` instead.
 	* `forest publish` needs a stored `forest login` and refuses to run while `FOREST_TOKEN` is set (API tokens are
 	  read-only), which `preflight` checks before anything is staged.
@@ -42,6 +43,10 @@ const function publishArgs(_resolved: Types.Resolved, _env: Types.Env): { string
 	return { "publish", "--yes" }
 end
 
+const function installArgs(_resolved: Types.Resolved, _env: Types.Env): { string }
+	return { "install" }
+end
+
 const function preflight(_resolved: Types.Resolved, env: Types.Env): { string }
 	if env[TOKEN_ENV] ~= nil then
 		return {
@@ -57,11 +62,13 @@ const backend: Types.Backend = {
 	id = "forest",
 	displayName = "Forest",
 	executables = { "forest", "forest-cli" },
-	installHint = "install the Forest CLI (e.g. 'rokit add Forest-Software-LLC/forest-cli') and log in with \z
-		'forest login'",
+	installHint = "install the Forest CLI (e.g. 'rokit add Forest-Software-LLC/forest-cli')",
+	loginHint = "log in with 'forest login'",
 	manifestFile = "forest.json",
 	render = render,
 	publishArgs = publishArgs,
+	installArgs = installArgs,
+	lockedInstallFlag = "--frozen",
 	preflight = preflight,
 }
 

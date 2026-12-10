@@ -215,6 +215,7 @@ const MANIFEST = schema.record({
 	license = STRING,
 	publish = BOOLEAN,
 	rewriteRequires = BOOLEAN,
+	devManager = schema.enum({ "wally", "pesde", "ember", "forest" }),
 	description = STRING,
 	authors = STRING_ARRAY,
 	repository = STRING,

@@ -99,6 +99,13 @@ const function validate(manifest: unknown): Types.Report
 
 	const raw = manifest :: Types.RawManifest
 	schema.check("", raw, schemas.MANIFEST, report.errors)
+	-- An unknown manager is already reported by the schema
+	if table.find(Types.MANAGERS, raw.devManager) and raw[raw.devManager] == nil then
+		table.insert(
+			report.errors,
+			`Property "devManager" is "{raw.devManager}", but the manifest has no {raw.devManager} section`
+		)
+	end
 	checkLicense("license", raw.license, report.warnings)
 	checkSections(raw, report.warnings)
 

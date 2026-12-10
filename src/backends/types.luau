@@ -2,8 +2,8 @@
 	The interface every package manager backend implements.
 
 	A backend turns a `Resolved` manifest (see `src/core/resolve.luau`) into the manager's manifest file and the
-	commands that publish it. Backends never touch the filesystem or run anything themselves; the publish command
-	stages the rendered file and runs the arguments.
+	commands that publish or install it. Backends never touch the filesystem or run anything themselves; the `publish`
+	and `install` subcommands write the rendered file and run the arguments.
 ]]
 
 const CoreTypes = require("../core/types")
@@ -31,6 +31,9 @@ export type Backend = {
 	executables: { string },
 	--- How to install the tool, shown when none of `executables` can be run
 	installHint: string,
+	--- How to log in, added to `installHint` when publishing finds no executable (e.g. "log in with 'wally login'").
+	--- nil if publishing needs no login step
+	loginHint: string?,
 	--- File the rendered manifest is written to, in the manifest's directory
 	manifestFile: string,
 
@@ -38,6 +41,11 @@ export type Backend = {
 	render: (resolved: Resolved, context: RenderContext) -> string,
 	--- Arguments that publish the package, without the executable
 	publishArgs: (resolved: Resolved, env: Env) -> { string },
+	--- Arguments that install the dependencies in the manifest (dev dependencies included), without the executable
+	installArgs: (resolved: Resolved, env: Env) -> { string },
+	--- Flag that makes the install use the lockfile as it is, failing when it's missing or outdated. nil if the
+	--- manager has none
+	lockedInstallFlag: string?,
 	--- Arguments for the manager's own dry run, without the executable. nil if it has none, in which case the
 	--- rendered manifest is printed instead
 	dryRunArgs: ((resolved: Resolved, env: Env) -> { string })?,

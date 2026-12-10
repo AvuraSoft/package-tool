@@ -48,6 +48,16 @@ test.suite("validate", function(suite)
 		assert.strContains(errors, 'Property "authors[1]" expected to be string, got 1')
 	end)
 
+	suite:case("checks devManager", function(assert)
+		assert.strContains(errorsOf(manifest({ devManager = "npm" })), 'Property "devManager"')
+		assert.eq(string.find(errorsOf(manifest({ devManager = "npm" })), "no npm section", 1, true), nil)
+		assert.strContains(
+			errorsOf(manifest({ devManager = "wally" })),
+			'Property "devManager" is "wally", but the manifest has no wally section'
+		)
+		assert.eq(errorsOf(manifest({ devManager = "wally", wally = {} })), "")
+	end)
+
 	suite:case("requires name and version", function(assert)
 		const errors = errorsOf({})
 		assert.strContains(errors, 'Property "name" is required')

@@ -31,8 +31,7 @@
 
 ---
 
-Describe your package once in a `.pkg.luau` file. `pkgtool publish` generates `wally.toml`, `pesde.toml`, `ember.toml`
-and `forest.json`, runs each manager's publish command, then cleans up. **The `.pkg.luau` stays the only file you edit.**
+Describe your package once in a `.pkg.luau` file. `pkgtool publish` generates `wally.toml`, `pesde.toml`, `ember.toml` and `forest.json`, runs each manager's publish command, then cleans up. **The `.pkg.luau` stays the only file you edit.**
 
 ## Features
 
@@ -40,8 +39,8 @@ and `forest.json`, runs each manager's publish command, then cleans up. **The `.
 - **One command, four registries**: publish to Wally, pesde, Ember and Forest, or pick some with `--only`/`--skip`.
 - **Dry runs**: `--dry-run` runs each manager's own dry run before anything goes live.
 - **Safe with existing files**: an existing `wally.toml` or similar is backed up and restored, even on failure or Ctrl+C.
-- **Dependencies that resolve anywhere**: with `rewriteRequires`, requires of dependencies (`require("@dep")`) are
-  rewritten for each manager's install layout while publishing, so consumers need no alias setup.
+- **Dependencies that resolve anywhere**: with `rewriteRequires`, requires of dependencies (`require("@dep")`) are rewritten for each manager's install layout while publishing, so consumers need no alias setup.
+- **Development installs**: `pkgtool install --with pesde` writes `pesde.toml` from the manifest and installs your dependencies, so you can test without keeping a second copy of them.
 - **Version bumping**: `pkgtool version bump minor` edits the manifest without touching comments or formatting.
 
 ## Install
@@ -52,13 +51,13 @@ Add `AvuraSoft/package-tool` to your toolchain manager under the tool name `pkgt
 rokit add AvuraSoft/package-tool pkgtool
 ```
 
-pkgtool *runs* the package managers rather than replacing them, so **install the ones you publish to as well**.
-See [Installation](https://docs.avurasoft.com/package-tool/getting-started/installation/) for other options.
+pkgtool *runs* the package managers rather than replacing them, so **install the ones you publish to as well**. See [Installation](https://docs.avurasoft.com/package-tool/getting-started/installation/) for other options.
 
 ## Usage
 
 ```sh
 pkgtool init               # writes default.pkg.luau and sets up type checking
+pkgtool install            # installs dependencies with one manager, for development
 pkgtool publish --dry-run  # each manager's own dry run
 pkgtool publish
 ```
@@ -80,26 +79,19 @@ return defineConfig({
 })
 ```
 
-Each section takes that manager's own manifest fields. See [the manifest docs](https://docs.avurasoft.com/package-tool/manifest/overview/)
-for the full reference, and [Authentication](https://docs.avurasoft.com/package-tool/guides/authentication/) for
-publishing from CI.
+Each section takes that manager's own manifest fields. See [the manifest docs](https://docs.avurasoft.com/package-tool/manifest/overview/) for the full reference, and [Authentication](https://docs.avurasoft.com/package-tool/guides/authentication/) for publishing from CI.
 
 ## Contributing
 
-See [Development](https://docs.avurasoft.com/package-tool/contributing/development/) and
-[Releasing](https://docs.avurasoft.com/package-tool/contributing/releasing/).
+See [Development](https://docs.avurasoft.com/package-tool/contributing/development/) and [Releasing](https://docs.avurasoft.com/package-tool/contributing/releasing/).
 
 ## Disclaimer
 
-pkgtool is an independent, community project. It is not affiliated with, endorsed by, sponsored by, or otherwise
-officially connected to Roblox Corporation, the Luau project, the Lute project, or any package manager it supports
-(including Wally, pesde, Ember and Forest) or their maintainers. All product names, logos and trademarks are the property
-of their respective owners and are used here only to describe compatibility.
+pkgtool is an independent, community project. It is not affiliated with, endorsed by, sponsored by, or otherwise officially connected to Roblox Corporation, the Luau project, the Lute project, or any package manager it supports (including Wally, pesde, Ember and Forest) or their maintainers. All product names, logos and trademarks are the property of their respective owners and are used here only to describe compatibility.
 
 ## License
 
-[MIT](LICENSE). [src/lib/cli.luau](src/lib/cli.luau) and [src/lib/toml.luau](src/lib/toml.luau) are modified from
-[Lute](https://github.com/luau-lang/lute) batteries, under the MIT license in [licenses/LICENSE-lute](licenses/LICENSE-lute).
+[MIT](LICENSE). [src/lib/cli.luau](src/lib/cli.luau) and [src/lib/toml.luau](src/lib/toml.luau) are modified from [Lute](https://github.com/luau-lang/lute) batteries, under the MIT license in [licenses/LICENSE-lute](licenses/LICENSE-lute).
 
 <p align="center">
   <a href="https://devforum.roblox.com/t/introducing-the-scds-rating-system-a-new-way-to-disclose-ai-usage/4739654"><img src="docs/public/oie.png" alt="SCDS-2 AI usage disclosure badge: OIB" width="96" align="middle"></a>

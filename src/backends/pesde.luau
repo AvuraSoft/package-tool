@@ -5,6 +5,7 @@
 	* `indices.default` defaults to the public pesde index, and `wally_indices.default` to the public Wally index when
 	  any dependency comes from Wally.
 	* `pesde.index` (pkgtool option) selects the index to publish to (`--index`).
+	* Installing runs `pesde install` (`--locked` fails on an outdated `pesde.lock`).
 	* The dry run is pesde's own (`pesde publish --dry-run`), which writes `package.tar.gz`.
 	* Only files matched by `includes` are published, so the `.pkg.luau` manifest needs no exclusion.
 	* `overrides` and `patches` only affect installs in this project, but are written as given.
@@ -97,6 +98,10 @@ const function publishArgs(resolved: Types.Resolved, _env: Types.Env): { string 
 	return args
 end
 
+const function installArgs(_resolved: Types.Resolved, _env: Types.Env): { string }
+	return { "install" }
+end
+
 const function dryRunArgs(resolved: Types.Resolved, env: Types.Env): { string }
 	const args = publishArgs(resolved, env)
 	table.insert(args, "--dry-run")
@@ -111,10 +116,13 @@ const backend: Types.Backend = {
 	id = "pesde",
 	displayName = "pesde",
 	executables = { "pesde" },
-	installHint = "install pesde (e.g. 'rokit add pesde-pkg/pesde') and log in with 'pesde auth login'",
+	installHint = "install pesde (e.g. 'rokit add pesde-pkg/pesde')",
+	loginHint = "log in with 'pesde auth login'",
 	manifestFile = "pesde.toml",
 	render = render,
 	publishArgs = publishArgs,
+	installArgs = installArgs,
+	lockedInstallFlag = "--locked",
 	dryRunArgs = dryRunArgs,
 	dryRunArtifacts = { "package.tar.gz" },
 	outputError = outputError,

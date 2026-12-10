@@ -11,6 +11,7 @@ return defineConfig({
 	version = "1.2.0-rc.1",
 	license = "MIT",
 	publish = true,
+	devManager = "pesde",
 	description = "A test package",
 	authors = { "Averlyst" },
 	repository = "https://github.com/averis/my-lib",

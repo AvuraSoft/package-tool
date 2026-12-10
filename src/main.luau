@@ -10,6 +10,7 @@ const ansiFormat = require("./lib/ansiFormat")
 const cli = require("./lib/cli")
 const commands = require("./commands")
 const initialize = require("./subcommands/initialize")
+const install = require("./subcommands/install")
 const meta = require("./meta")
 const output = require("./output")
 const publish = require("./subcommands/publish")
@@ -21,6 +22,8 @@ export type Deps = {
 	out: output.Output,
 	--- Overrides for the publish subcommand's dependencies, for tests
 	publishDeps: publish.Deps?,
+	--- Overrides for the install subcommand's dependencies, for tests
+	installDeps: install.Deps?,
 }
 
 -- Constants --
@@ -113,6 +116,45 @@ const function runPublish(parsers: commands.Parsers, deps: Deps): number
 	return code
 end
 
+const function runInstall(parsers: commands.Parsers, deps: Deps): number
+	const p = parsers.install
+	if p:has("help") then
+		deps.out.plain(
+			help(p, "pkgtool install", "Arguments after '--' are passed on to the manager's install command.")
+		)
+		return 0
+	end
+
+	-- The parser forwards stray words as well as those after `--`, which come last; only the latter go to the manager
+	const extraArgs = p:passthrough()
+	const forwarded = p:forwarded() or {}
+	if #forwarded > #extraArgs then
+		const word = forwarded[1]
+		const hint = if table.find(CoreTypes.MANAGERS, word :: any)
+			then `; to install with {word}, use 'pkgtool install --with {word}'`
+			else "; pass arguments for the manager after '--'"
+		deps.out.error(`Unexpected argument '{word}'{hint}`)
+		return USAGE_ERROR
+	end
+
+	const managers, managerError = parseManagers(p:get("with"), "with")
+	if managerError then
+		deps.out.error(managerError)
+		return USAGE_ERROR
+	elseif managers and #managers ~= 1 then
+		deps.out.error("'pkgtool install' installs with one package manager at a time")
+		return USAGE_ERROR
+	end
+
+	return install.run({
+		manifest = p:get("manifest") or commands.DEFAULT_MANIFEST,
+		manager = if managers then managers[1] else nil,
+		locked = p:has("locked"),
+		force = p:has("force"),
+		extraArgs = extraArgs,
+	}, deps.installDeps)
+end
+
 const function runVersion(parsers: commands.Parsers, deps: Deps): number
 	const name, sub = parsers.version:selected()
 	if not name or not sub or parsers.version:has("help") then
@@ -197,6 +239,8 @@ const function run(args: { string }, deps: Deps?): number
 	const name = root:selected()
 	if name == "publish" then
 		return runPublish(parsers, d)
+	elseif name == "install" then
+		return runInstall(parsers, d)
 	elseif name == "version" then
 		return runVersion(parsers, d)
 	elseif name == "init" then

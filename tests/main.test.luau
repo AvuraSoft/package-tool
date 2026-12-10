@@ -2,9 +2,13 @@
 	lute test tests/main.test.luau
 
 	The command-line entry (src/main.luau): help, version, usage errors and exit codes, and that arguments reach the
-	subcommands. Publishing runs with fake executables.
+	subcommands. Publishing and installing run with fake executables.
 ]]
 
+const fs = require("@std/fs")
+const path = require("@std/path")
+const process = require("@std/process")
+const system = require("@std/system")
 const test = require("@std/test")
 
 const backends = require("../src/backends")
@@ -13,9 +17,9 @@ const output = require("../src/output")
 
 type Case = { args: { string }, expect: string }
 
-const function runMain(args: { string }, publishDeps: any?): (number, string)
+const function runMain(args: { string }, publishDeps: any?, installDeps: any?): (number, string)
 	const out, lines = output.capture()
-	const code = main.run(args, { out = out, publishDeps = publishDeps })
+	const code = main.run(args, { out = out, publishDeps = publishDeps, installDeps = installDeps })
 	return code, table.concat(lines, "\n")
 end
 
@@ -39,6 +43,8 @@ test.suite("main", function(suite)
 	suite:case("prints help for each command", function(assert)
 		const cases: { Case } = {
 			{ args = { "publish", "--help" }, expect = "Usage: pkgtool publish" },
+			{ args = { "install", "--help" }, expect = "Usage: pkgtool install [options]" },
+			{ args = { "i", "-h" }, expect = "Arguments after '--' are passed on" },
 			{ args = { "version", "--help" }, expect = "Usage: pkgtool version" },
 			{ args = { "version", "bump", "-h" }, expect = "Usage: pkgtool version bump" },
 			{ args = { "version", "upgrade", "-h" }, expect = "Usage: pkgtool version bump" },
@@ -57,6 +63,13 @@ test.suite("main", function(suite)
 			{ args = { "bogus" }, expect = "error: Unknown command: bogus" },
 			{ args = { "publish", "--nope" }, expect = "error: Unknown argument: nope" },
 			{ args = { "publish", "--only", "npm" }, expect = "Unknown package manager 'npm' in --only" },
+			{ args = { "install", "--with", "npm" }, expect = "error: Unknown package manager 'npm' in --with" },
+			{ args = { "install", "-w", "pesde,wally" }, expect = "installs with one package manager at a time" },
+			{ args = { "install", "pesde" }, expect = "use 'pkgtool install --with pesde'" },
+			{
+				args = { "install", "foo", "--", "bar" },
+				expect = "Unexpected argument 'foo'; pass arguments for the manager after '--'",
+			},
 			{ args = { "version" }, expect = "Usage: pkgtool version" },
 			{ args = { "version", "set" }, expect = "'version set' needs the new version" },
 			{ args = { "setup", "--config", "luau.json" }, expect = "Unknown config file 'luau.json' in --config" },
@@ -92,5 +105,36 @@ test.suite("main", function(suite)
 			runMain({ "publish", "tests/fixtures/validAll.pkg.luau", "-d", "--only", "wally, ember" }, publishDeps)
 		assert.eq(code, 0)
 		assert.eq(calls, { { "wally", "package", "--list" }, { "embr", "publish", "--target", "roblox", "--dry-run" } })
+	end)
+
+	suite:case("passes install options through", function(assert)
+		const root = path.format(path.join(path.format(system.tmpdir()), `pkgtool-main-install-{process.pid()}`))
+		const manifest = path.format(path.join(root, "default.pkg.luau"))
+		fs.createDirectory(root, { makeParents = true })
+		fs.writeStringToFile(manifest, fs.readFileToString("tests/fixtures/validAll.pkg.luau"))
+
+		const calls: { { string } } = {}
+		const installDeps = {
+			out = output.capture(),
+			env = {},
+			backends = backends.BACKENDS,
+			home = path.format(path.join(root, "home")),
+			findExecutable = function(candidates: { string }): string?
+				return candidates[1]
+			end,
+			run = function(args: { string }): any
+				table.insert(calls, args)
+				return { ok = true, exitcode = 0, skipped = false }
+			end,
+		}
+
+		const code = runMain(
+			{ "install", "--with", "pesde", "-m", manifest, "--locked", "--", "--prod", "pesde" },
+			nil,
+			installDeps
+		)
+		fs.removeDirectory(root, { recursive = true })
+		assert.eq(code, 0)
+		assert.eq(calls, { { "pesde", "install", "--locked", "--prod", "pesde" } })
 	end)
 end)

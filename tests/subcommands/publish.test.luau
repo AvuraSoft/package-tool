@@ -345,6 +345,15 @@ test.suite("publish", function(suite)
 		assert.strContains(table.concat(lines, "\n"), "emberpm.dev/docs/installation")
 	end)
 
+	suite:case("adds the login step to the install hint", function(assert)
+		const deps, _, lines = fakeDeps({ missing = { "pesde" } })
+		publish.run({ manifests = { MANIFEST }, continueOnError = true }, deps)
+		assert.strContains(
+			table.concat(lines, "\n"),
+			"install pesde (e.g. 'rokit add pesde-pkg/pesde') and log in with 'pesde auth login'"
+		)
+	end)
+
 	suite:case("runs preflight checks before staging", function(assert)
 		const deps, calls = fakeDeps({ env = { FOREST_TOKEN = "forest_abc" } })
 		const code, outcomes = publish.run({ manifests = { MANIFEST } }, deps)

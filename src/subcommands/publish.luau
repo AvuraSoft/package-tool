@@ -26,13 +26,12 @@ const process = require("@std/process")
 const BackendTypes = require("../backends/types")
 const CoreTypes = require("../core/types")
 const backends = require("../backends")
+const common = require("./common")
 const exec = require("../lib/exec")
-const loader = require("../core/loader")
+const gitignore = require("../lib/gitignore")
 const output = require("../output")
 const requires = require("../core/requires")
-const resolve = require("../core/resolve")
 const staging = require("../lib/staging")
-const validate = require("../core/validate")
 
 -- Types --
 type ManagerId = CoreTypes.ManagerId
@@ -121,25 +120,6 @@ const function cleanArtifacts(dir: string, artifacts: { string }, existedBefore:
 end
 
 --[[
-	Returns the lines of `<dir>/.gitignore` as Wally reads them (line endings stripped, nothing else), or nil.
-]]
-const function readGitignore(dir: string): { string }?
-	const filePath = path.format(path.join(dir, ".gitignore"))
-	if not fs.exists(filePath) then
-		return nil
-	end
-
-	const text = string.gsub(fs.readFileToString(filePath), "\r\n", "\n")
-	const lines = string.split(text, "\n")
-	-- A trailing newline doesn't start another line
-	if lines[#lines] == "" then
-		table.remove(lines)
-	end
-
-	return lines
-end
-
---[[
 	Publishes (or dry runs) one resolved manifest with its manager, recording the outcome.
 ]]
 const function publishTarget(ctx: Context, manifest: string, dir: string, sourceFile: string, r: CoreTypes.Resolved)
@@ -184,7 +164,7 @@ const function publishTarget(ctx: Context, manifest: string, dir: string, source
 		sourceFiles = plan.files
 	end
 
-	const contents = backend.render(r, { sourceFile = sourceFile, gitignore = readGitignore(dir) })
+	const contents = backend.render(r, { sourceFile = sourceFile, gitignore = gitignore.readLines(dir) })
 	const secrets = if backend.secrets then backend.secrets(r, deps.env) else {}
 
 	-- Finds the executable, recording a failure when there is none
@@ -194,16 +174,9 @@ const function publishTarget(ctx: Context, manifest: string, dir: string, source
 			return executable
 		end
 
-		const tried = table.concat(backend.executables, "' or '")
-		if failure then
-			-- It's installed, but failed even to print its version
-			out.error(`{label}: '{tried}' could not be run from {dir}: {failure}`)
-			record(ctx, manifest, r.manager, "failed", `'{tried}' could not be run from {dir}`)
-		else
-			const message = `'{tried}' could not be run from {dir}; {backend.installHint}`
-			out.error(`{label}: {message}`)
-			record(ctx, manifest, r.manager, "failed", message)
-		end
+		const message, detail = common.cannotRunMessage(backend, dir, failure, true)
+		out.error(`{label}: {message}`)
+		record(ctx, manifest, r.manager, "failed", detail)
 		return nil
 	end
 
@@ -307,9 +280,7 @@ const function checkBackups(ctx: Context, manifest: string, dir: string): boolea
 	end
 
 	if #stale > 0 then
-		const message =
-			`a previous run left backups of {table.concat(stale, ", ")} in \z
-			{staging.backupDirectory(dir)}; run 'pkgtool publish --restore-backups' to restore them`
+		const message = common.staleBackupsMessage(dir, stale)
 		out.error(`{manifest}: {message}`)
 		record(ctx, manifest, nil, "failed", message)
 		return false
@@ -327,34 +298,13 @@ const function publishManifest(ctx: Context, manifest: string)
 		return
 	end
 
-	const loaded, loadError = loader.load(manifest)
+	const loaded, failure = common.loadManifest(manifest, out)
 	if not loaded then
-		out.error(loadError :: string)
-		record(ctx, manifest, nil, "failed", "could not be loaded")
+		record(ctx, manifest, nil, "failed", failure)
 		return
 	end
 
-	const report = validate.validate(loaded)
-	for _, warning in report.warnings do
-		out.warn(`{manifest}: {warning}`)
-	end
-	if #report.errors > 0 then
-		for _, message in report.errors do
-			out.error(`{manifest}: {message}`)
-		end
-		record(ctx, manifest, nil, "failed", `{#report.errors} validation error(s)`)
-		return
-	end
-
-	const resolved, resolveErrors = resolve.resolve(loaded)
-	if #resolveErrors > 0 then
-		for _, message in resolveErrors do
-			out.error(`{manifest}: {message}`)
-		end
-		record(ctx, manifest, nil, "failed", resolveErrors[1])
-		return
-	end
-
+	const resolved = loaded.resolved
 	if #resolved == 0 then
 		out.warn(`{manifest}: no package manager sections (wally, pesde, ember, forest), nothing to publish`)
 		record(ctx, manifest, nil, "skipped", "no package manager sections")

@@ -23,17 +23,15 @@ Types of changes:
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 ### Added
 
-- `rewriteRequires` warnings for Roblox targets (Wally, and pesde or Ember with a `roblox` or `roblox_server`
-  environment), now that Roblox reads `.config` ModuleScripts for require-by-string aliases: a `.config.luau` or
-  `.config.lua` in the source folder whose aliases point outside the package (other than at a dependency's link),
-  and alias requires left unchanged that no config shipped in the package defines.
+- `pkgtool install [--with <manager>]` (alias `i`): writes one manager's manifest from the `.pkg.luau` (like `publish`), and runs its install command, intended for development and testing of a package. The file is kept and regenerated on every install. `--locked` maps to each manager's locked install (`--locked`, or `--frozen` for Forest; Wally has none), and arguments after `--` are passed on. A file that pkgtool didn't generate or that changed since it did, will only be replaced when `--force` is set. pkgtool warns when the generated manifest or a new install folder isn't in `.gitignore`.
+- `devManager` base field: the manager `pkgtool install` uses without `--with`.
+- `rewriteRequires` warnings for Roblox targets (Wally, and pesde or Ember with a `roblox` or `roblox_server` environment), now that Roblox reads `.config` ModuleScripts for require-by-string aliases: a `.config.luau` or `.config.lua` in the source folder whose aliases point outside the package (other than at a dependency's link), and alias requires left unchanged that no config shipped in the package defines.
 
 ### Fixed
 
@@ -43,17 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `rewriteRequires` (base field, overridable per section): while publishing, requires of the package's dependencies
-  (`require("@dep")`) become relative paths to where each manager installs them (Wally, pesde and Ember; not yet
-  Forest), so a published package works without alias configuration on Lute and Roblox alike. Rewritten source files
-  are staged and restored like generated manifests. Requires of paths inside a dependency (`@dep/sub`) fail publishing.
-- Type error when `wally.include` is set without `wally.exclude`, since Wally still packages every file `include`
-  doesn't match.
+- `rewriteRequires` (base field, overridable per section): while publishing, requires of the package's dependencies (`require("@dep")`) become relative paths to where each manager installs them (Wally, pesde and Ember; not yet Forest), so a published package works without alias configuration on Lute and Roblox alike. Rewritten source files are staged and restored like generated manifests. Requires of paths inside a dependency (`@dep/sub`) fail publishing.
+- Type error when `wally.include` is set without `wally.exclude`, since Wally still packages every file `include` doesn't match.
 
 ### Changed
 
-- `--restore-backups` also restores source files left behind by an interrupted `rewriteRequires` run, such as
-  `src/init.luau`, not just manifest files.
+- `--restore-backups` also restores source files left behind by an interrupted `rewriteRequires` run, such as `src/init.luau`, not just manifest files.
 
 ## [0.1.3] - 2026-12-02
 
@@ -80,23 +73,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Clarified error message with `pkgtool version drop` on negative components. Previous versions are not tracked, so the
-  tool cannot safely guess it.
+- Clarified error message with `pkgtool version drop` on negative components. Previous versions are not tracked, so the tool cannot safely guess it.
 
 ## [0.1.0] - 2026-12-02
 
 ### Added
 
-- `pkgtool publish`: publishes a `.pkg.luau` manifest to Wally, pesde, Ember and Forest, with dry runs, `--only`,
-  `--skip`, `--continue`, and backups of existing manifest files that are restored afterwards.
+- `pkgtool publish`: publishes a `.pkg.luau` manifest to Wally, pesde, Ember and Forest, with dry runs, `--only`, `--skip`, `--continue`, and backups of existing manifest files that are restored afterwards.
 - `pkgtool version bump | drop | set`: changes the version in the manifest, keeping comments and formatting.
 - `pkgtool init`: creates `default.pkg.luau` and sets up type checking.
-- `pkgtool setup`: installs the `defineConfig` type definitions to `~/.pkgtool/typedefs/<version>/` and points the
-  project's `.luaurc` or `.config.luau` at them. `.config.luau` is edited in place, keeping comments and formatting,
-  and `--config .config.luau` (also on `init`) creates one when the project has neither.
+- `pkgtool setup`: installs the `defineConfig` type definitions to `~/.pkgtool/typedefs/<version>/` and points the project's `.luaurc` or `.config.luau` at them. `.config.luau` is edited in place, keeping comments and formatting, and `--config .config.luau` (also on `init`) creates one when the project has neither.
 - `defineConfig` types that check manifests in the editor, and the same checks at runtime.
-- Wally `include`, keeping `wally.toml` in the package when `exclude` or `.gitignore` would drop it, and pesde
-  `overrides` and `patches`.
+- Wally `include`, keeping `wally.toml` in the package when `exclude` or `.gitignore` would drop it, and pesde `overrides` and `patches`.
 - Release builds for Windows, Linux and macOS that toolchain managers can install.
 
 [unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.2.0...HEAD

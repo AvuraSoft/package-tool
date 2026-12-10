@@ -52,18 +52,23 @@ const function joinPath(...: string): string
 end
 
 --[[
-	Returns the directory holding backups for the project directory `dir`.
-
-	Each project gets its own directory, named after its absolute path (case-insensitive on Windows).
+	Returns a folder name for the project directory `dir`, made from its absolute path (case-insensitive on Windows),
+	so files pkgtool keeps outside a project can be stored per project.
 ]]
-const function backupDirectory(dir: string): string
+const function projectKey(dir: string): string
 	local absolute = path.format(path.resolve(dir))
 	if system.win32 then
 		absolute = string.lower(absolute)
 	end
 
-	const key = string.gsub(absolute, "[^%w%-%.]", "_")
-	return joinPath(path.format(system.tmpdir()), BACKUP_ROOT_NAME, key)
+	return (string.gsub(absolute, "[^%w%-%.]", "_"))
+end
+
+--[[
+	Returns the directory holding backups for the project directory `dir`.
+]]
+const function backupDirectory(dir: string): string
+	return joinPath(path.format(system.tmpdir()), BACKUP_ROOT_NAME, projectKey(dir))
 end
 
 --[[
@@ -249,6 +254,7 @@ const function restoreStale(dir: string, fileName: string): ()
 end
 
 return table.freeze({
+	projectKey = projectKey,
 	backupDirectory = backupDirectory,
 	stage = stage,
 	restore = restore,

@@ -30,6 +30,7 @@ const configLuau = require("../lib/configLuau")
 const meta = require("../meta")
 const orderedJson = require("../lib/orderedJson")
 const output = require("../output")
+const pkgtoolHome = require("../lib/home")
 const typedefs = require("../generated/typedefs")
 
 -- Types --
@@ -73,22 +74,10 @@ const function normalise(dir: string): string
 end
 
 --[[
-	Returns `PKGTOOL_HOME`, or `.pkgtool` in the home directory.
-]]
-const function defaultHome(): string
-	const fromEnv = process.env.PKGTOOL_HOME
-	if fromEnv and fromEnv ~= "" then
-		return fromEnv
-	end
-
-	return join(path.format(process.homedir()), ".pkgtool")
-end
-
---[[
 	The directory the alias points at for this version. The type definitions are installed to its `config` folder.
 ]]
 const function typesDirectory(home: string?): string
-	return join(home or defaultHome(), "typedefs", meta.TOOL_VERSION)
+	return join(home or pkgtoolHome.directory(), "typedefs", meta.TOOL_VERSION)
 end
 
 --[[

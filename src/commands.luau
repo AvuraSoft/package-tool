@@ -10,6 +10,7 @@ const cli = require("./lib/cli")
 export type Parsers = {
 	root: cli.Parser,
 	publish: cli.Parser,
+	install: cli.Parser,
 	version: cli.Parser,
 	bump: cli.Parser,
 	drop: cli.Parser,
@@ -77,6 +78,30 @@ const function build(): Parsers
 	})
 	addHelp(publish)
 
+	-- install --
+	const install = root:subcommand("install", {
+		aliases = { "i" },
+		help = "Write a package manager's manifest from the .pkg.luau and install its dependencies, for development.",
+	})
+	install:add("with", "option", {
+		aliases = { "w" },
+		help = "Manager to install with (wally, pesde, ember, forest). Defaults to devManager, then the only section.",
+	})
+	install:add("manifest", "option", {
+		aliases = { "m" },
+		default = DEFAULT_MANIFEST,
+		help = `Manifest to install from. Defaults to {DEFAULT_MANIFEST}.`,
+	})
+	install:add("locked", "flag", {
+		aliases = { "l" },
+		help = "Install exactly what the lockfile records, failing when it's missing or outdated.",
+	})
+	install:add("force", "flag", {
+		aliases = { "f" },
+		help = "Replace a manifest file pkgtool didn't generate, or that changed since it did.",
+	})
+	addHelp(install)
+
 	-- version --
 	const version = root:subcommand("version", { help = "Change the version in a manifest." })
 	addHelp(version)
@@ -125,6 +150,7 @@ const function build(): Parsers
 	return {
 		root = root,
 		publish = publish,
+		install = install,
 		version = version,
 		bump = bump,
 		drop = drop,

@@ -7,10 +7,11 @@ sidebar:
 
 import { LinkCard, CardGrid } from "@astrojs/starlight/components";
 
-pkgtool has four commands. **`publish` and `version`** are for everyday use; **`init` and `setup`** get a project ready.
+pkgtool has five commands. **`publish`, `install` and `version`** are for everyday use; **`init` and `setup`** get a project ready.
 
 ```sh
 pkgtool init                # write a starter manifest and set up type checking
+pkgtool install             # install dependencies for development
 pkgtool publish --dry-run   # check what would be published
 pkgtool publish             # publish to every manager in the manifest
 pkgtool version bump minor  # bump the version for the next release
@@ -18,6 +19,7 @@ pkgtool version bump minor  # bump the version for the next release
 
 <CardGrid>
 	<LinkCard title="publish" description="Publish to every manager your manifest has a section for." href="publish/" />
+	<LinkCard title="install" description="Write one manager's manifest and install your dependencies for development." href="install/" />
 	<LinkCard title="version" description="Bump, drop or set the version in your manifest." href="version/" />
 	<LinkCard title="init" description="Write a starter default.pkg.luau and set up type checking." href="init/" />
 	<LinkCard title="setup" description="Install the editor type definitions and set the alias in .luaurc or .config.luau." href="setup/" />
@@ -36,4 +38,4 @@ pkgtool version bump minor  # bump the version for the next release
 | --- | --- |
 | `0` | Success. |
 | `1` | **Failure**, e.g. a validation error or a manager that failed to publish. |
-| `2` | **Usage error**, e.g. an unknown option or an unknown manager in `--only`. |
+| `2` | **Usage error**, e.g. an unknown option, an unknown manager in `--only`, or `install` without a manager to use. |

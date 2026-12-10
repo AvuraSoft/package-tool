@@ -5,6 +5,7 @@
 	* `realm` defaults to "shared" and `registry` to the public Wally index, since Wally requires both.
 	* Publishing uses the login stored by `wally login`. Wally 0.3.2 has no token flag for `publish`, so CI should run
 	  `wally login --token <token>` first.
+	* Installing runs `wally install`, which has no flag to install only what `wally.lock` records.
 	* The dry run lists the files that would be packaged (`wally package --list`).
 	* The `.pkg.luau` manifest and the other managers' manifests and lockfiles (an existing `pesde.toml`, `ember.lock`,
 	  ...) are added to Wally's `exclude`, since they aren't package content. Wally packages every file it isn't told
@@ -113,6 +114,10 @@ const function publishArgs(_resolved: Types.Resolved, _env: Types.Env): { string
 	return { "publish" }
 end
 
+const function installArgs(_resolved: Types.Resolved, _env: Types.Env): { string }
+	return { "install" }
+end
+
 const function dryRunArgs(_resolved: Types.Resolved, _env: Types.Env): { string }
 	return { "package", "--list" }
 end
@@ -131,10 +136,12 @@ const backend: Types.Backend = {
 	id = "wally",
 	displayName = "Wally",
 	executables = { "wally" },
-	installHint = "install Wally (e.g. 'rokit add UpliftGames/wally') and log in with 'wally login'",
+	installHint = "install Wally (e.g. 'rokit add UpliftGames/wally')",
+	loginHint = "log in with 'wally login'",
 	manifestFile = MANIFEST_FILE,
 	render = render,
 	publishArgs = publishArgs,
+	installArgs = installArgs,
 	dryRunArgs = dryRunArgs,
 	outputError = outputError,
 }

@@ -24,7 +24,7 @@
 	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 	SOFTWARE.
 
-	Modified to add API docstrings.
+	Modified to add API docstrings and `:passthrough()` (the arguments after a bare `--`).
 
 	```luau
 	const cli = require("./cli")
@@ -78,6 +78,8 @@ type ParseResult = {
 	flags: { [string]: boolean },
 	variadics: { string },
 	fwdArgs: { string },
+	--- The arguments after a bare `--`, also in `fwdArgs`
+	passArgs: { string },
 }
 
 type ParserData = {
@@ -96,7 +98,8 @@ type ParserInterface = typeof(cli)
 
 	Create one with `cli.parser()`, declare arguments with `:add()` and
 	subcommands with `:subcommand()`, then call `:parse()` and read the results
-	with `:get()`, `:has()`, `:variadics()`, `:forwarded()` and `:selected()`.
+	with `:get()`, `:has()`, `:variadics()`, `:forwarded()`, `:passthrough()` and
+	`:selected()`.
 ]]
 export type Parser = setmetatable<ParserData, ParserInterface>
 
@@ -112,7 +115,7 @@ function cli.parser(): Parser
 		variadicArg = nil :: ArgData?,
 		commands = {},
 		selectedCommand = nil :: CommandData?,
-		parsed = { values = {}, flags = {}, variadics = {}, fwdArgs = {} },
+		parsed = { values = {}, flags = {}, variadics = {}, fwdArgs = {}, passArgs = {} },
 	}
 
 	return setmetatable(self, cli)
@@ -266,6 +269,7 @@ function cli.parse(self: Parser, args: { string }): ()
 		-- if the argument is exactly "--", we pass everything along
 		if arg == "--" then
 			table.move(args, i + 1, #args, #self.parsed.fwdArgs + 1, self.parsed.fwdArgs)
+			table.move(args, i + 1, #args, 1, self.parsed.passArgs)
 			break
 		end
 
@@ -399,6 +403,15 @@ end
 ]]
 function cli.forwarded(self: Parser): { string }?
 	return self.parsed.fwdArgs
+end
+
+--[[
+	Returns the arguments after a bare `--`, which `:forwarded()` also includes.
+
+	@return The arguments in the order given, or an empty table if there was no `--`.
+]]
+function cli.passthrough(self: Parser): { string }
+	return self.parsed.passArgs
 end
 
 --[[

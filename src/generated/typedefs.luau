@@ -295,6 +295,15 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.ValidateBasic<DefinedManifest, "rewriteRequires", boolean?>
 		| validateTypes.LiteralBoolean?,
 
+	--- (pkgtool) The package manager `pkgtool install` uses without `--with`. Must have a section.
+	--- Defaults to the only section when there's just one.
+	read devManager:
+		| validateTypes.ValidateBasic<DefinedManifest, "devManager", "wally" | "pesde" | "ember" | "forest"?>
+		| "wally"
+		| "pesde"
+		| "ember"
+		| "forest"?,
+
 	--- The project description, displayed on manifest websites.
 	read description:
 		| validateTypes.ValidateBasic<DefinedManifest, "description", string?>

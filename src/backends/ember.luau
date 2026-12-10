@@ -4,6 +4,7 @@
 
 	* `ember.targets` (pkgtool option) limits publishing to those targets (`--target`, repeated).
 	* Auth is Ember's own: `EMBER_TOKEN`, GitHub Actions OIDC, or the stored `embr auth login`.
+	* Installing runs `embr install` (`--locked` installs exactly what `ember.lock` records).
 	* The dry run is Ember's own (`embr publish --dry-run`).
 	* The tool must be on PATH as `embr`, not `ember`. The binary picks its mode from its own file name, and under any
 	  other name (toolchain managers store it as `ember.exe`) it runs as Ember's tool runner instead of the CLI.
@@ -60,6 +61,10 @@ const function publishArgs(resolved: Types.Resolved, _env: Types.Env): { string 
 	return args
 end
 
+const function installArgs(_resolved: Types.Resolved, _env: Types.Env): { string }
+	return { "install" }
+end
+
 const function dryRunArgs(resolved: Types.Resolved, env: Types.Env): { string }
 	const args = publishArgs(resolved, env)
 	table.insert(args, "--dry-run")
@@ -75,6 +80,8 @@ const backend: Types.Backend = {
 	manifestFile = "ember.toml",
 	render = render,
 	publishArgs = publishArgs,
+	installArgs = installArgs,
+	lockedInstallFlag = "--locked",
 	dryRunArgs = dryRunArgs,
 }
 

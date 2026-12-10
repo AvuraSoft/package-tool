@@ -10,6 +10,8 @@ return defineConfig({
 	name = "averis/my-lib",
 	version = "1.0.0",
 	description = "dup",
+	-- expect: Property "devManager" expected to be '("ember" | "forest" | "pesde" | "wally")?', got '"npm"' instead
+	devManager = "npm",
 
 	wally = {
 		-- expect: Property "wally.realm" expected to be '("server" | "shared")?', got '"client"' instead
