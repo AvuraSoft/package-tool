@@ -6,7 +6,7 @@
 
 -- Constants --
 const TOOL_NAME = "pkgtool"
-const TOOL_VERSION = "0.2.0"
+const TOOL_VERSION = "0.3.0"
 
 return table.freeze({
 	TOOL_NAME = TOOL_NAME,

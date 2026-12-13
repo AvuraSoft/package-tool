@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Added
 
 - `pkgtool install [--with <manager>]` (alias `i`): writes one manager's manifest from the `.pkg.luau`, as `publish` does, and runs its install command, for developing and testing a package. The file is kept and regenerated on every install. `--locked` maps to each manager's locked install (`--locked`, or `--frozen` for Forest; Wally has none), and arguments after `--` are passed on. A file that pkgtool didn't generate, or that changed since it did, is only replaced with `--force`. pkgtool warns when the generated manifest or a new install folder isn't in `.gitignore`.
@@ -87,7 +89,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Wally `include`, keeping `wally.toml` in the package when `exclude` or `.gitignore` would drop it, and pesde `overrides` and `patches`.
 - Release builds for Windows, Linux and macOS that toolchain managers can install.
 
-[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.2.0...HEAD
+[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/AvuraSoft/package-tool/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AvuraSoft/package-tool/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/AvuraSoft/package-tool/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/AvuraSoft/package-tool/compare/v0.1.1...v0.1.2
