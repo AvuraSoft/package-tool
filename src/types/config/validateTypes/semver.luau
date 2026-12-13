@@ -255,16 +255,11 @@ type function suggestSemverMain(input: string): { string }
 	return suggestions
 end
 
-type function suggestVersion(from: type): type
-	if from.tag ~= "singleton" then
-		return from
-	end
-
-	const semverString = from:value()
-	if type(semverString) ~= "string" then
-		return from
-	end
-
+--[[
+	Returns the versions to suggest for an invalid version string: its closest valid form, then the next versions from
+	there.
+]]
+type function suggestVersions(semverString: string): { string }
 	const rMajor, rMinor, rPatch, rPrerelease, rBuild =
 		string.match(semverString, "(%d*)%.?(%d*)%.?(%d*)(%-?[%w%.%-]*)(%+?[%w%.%-]*)")
 
@@ -278,12 +273,10 @@ type function suggestVersion(from: type): type
 	const build = if rBuild ~= "+" then rBuild else ""
 	const rSemver = `{orZero(rMajor)}.{orZero(rMinor)}.{orZero(rPatch)}{prerelease}{build}`
 
-	const suggestions: { type } = {}
-	for i, v in suggestSemverMain(rSemver) do
-		suggestions[i] = types.singleton(v)
-	end
+	const suggestions = suggestSemverMain(rSemver)
+	table.insert(suggestions, 1, rSemver)
 
-	return types.unionof(types.singleton(rSemver), table.unpack(suggestions))
+	return suggestions
 end
 
 export type function validateVersion(semver: type): type
@@ -298,15 +291,15 @@ export type function validateVersion(semver: type): type
 		return semver
 	end
 
-	const suggestion = suggestVersion(semver)
 	const errStack: { string } = {}
 	if not isSemverValid(semverString, errStack) then
+		const suggestions = table.concat(suggestVersions(semverString), ", ")
 		print(`Invalid package version:\n\z
 		{table.concat(errStack, "\n")}\n\z
-		Did you mean: {suggestion}`)
+		Did you mean: {suggestions}`)
 	end
 
-	return types.unionof(types.string, suggestion) -- maybe someday this will show autocomplete results
+	return semver
 end
 
 return nil

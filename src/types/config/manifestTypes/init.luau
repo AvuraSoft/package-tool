@@ -3,7 +3,7 @@
 
 	Notes:
 	* LUAU FIXME: Properties are read-only to work around an issue where they won't subtype properly with function
-	  generics. A type function normalizes this later, in the return type of `defineConfig`.
+	  generics. `defineConfig` returns `DefinedManifest`, so callers never see them.
 	* string/boolean are literals to work around an issue where literal widening causes overly eager evaluation (which
 	  triggered a cyclic type function guard), and to allow proper string checking.
 	* Downstream manifests perform their own validation with `DefinedManifest`.

@@ -14,49 +14,7 @@ return table.freeze({
 -- Imports --
 const manifestTypes = require("@self/manifestTypes")
 
---[[
-	Makes every table property in `ty` read-write, recursing through unions and intersections. The manifest types use
-	read-only properties (see `manifestTypes/init.luau`), which `defineConfig` undoes in its return type.
-]]
-type function readwrite(ty: type): type
-	const cache: { [type]: type? } = {}
-	const function processType(node: type): type
-		local result = cache[node]
-		if result then
-			return result
-		end
-
-		const nodeTag = node.tag
-		if nodeTag == "table" then
-			for keyType, rwType in node:properties() do
-				node:setproperty(keyType, processType((rwType.read or rwType.write) :: type))
-			end
-
-			result = node
-		elseif nodeTag == "union" or nodeTag == "intersection" then
-			const components = node:components()
-			for i, component in components do
-				components[i] = processType(component)
-			end
-
-			result = if nodeTag == "union"
-				then types.unionof(table.unpack(components))
-				else types.intersectionof(table.unpack(components))
-		else
-			result = node
-		end
-
-		cache[node] = result
-
-		return result :: type
-	end
-
-	return processType(ty)
-end
-
-type defineConfig = <DefinedManifest>(
-	DefinedManifest & manifestTypes.Manifest<DefinedManifest>
-) -> readwrite<manifestTypes.Manifest<DefinedManifest>>
+type defineConfig = <DefinedManifest>(DefinedManifest & manifestTypes.Manifest<DefinedManifest>) -> DefinedManifest
 
 return (nil :: any) :: defineConfig
 ]=],
@@ -460,7 +418,7 @@ return nil
 
 	Notes:
 	* LUAU FIXME: Properties are read-only to work around an issue where they won't subtype properly with function
-	  generics. A type function normalizes this later, in the return type of `defineConfig`.
+	  generics. `defineConfig` returns `DefinedManifest`, so callers never see them.
 	* string/boolean are literals to work around an issue where literal widening causes overly eager evaluation (which
 	  triggered a cyclic type function guard), and to allow proper string checking.
 	* Downstream manifests perform their own validation with `DefinedManifest`.
@@ -1610,16 +1568,11 @@ type function suggestSemverMain(input: string): { string }
 	return suggestions
 end
 
-type function suggestVersion(from: type): type
-	if from.tag ~= "singleton" then
-		return from
-	end
-
-	const semverString = from:value()
-	if type(semverString) ~= "string" then
-		return from
-	end
-
+--[[
+	Returns the versions to suggest for an invalid version string: its closest valid form, then the next versions from
+	there.
+]]
+type function suggestVersions(semverString: string): { string }
 	const rMajor, rMinor, rPatch, rPrerelease, rBuild =
 		string.match(semverString, "(%d*)%.?(%d*)%.?(%d*)(%-?[%w%.%-]*)(%+?[%w%.%-]*)")
 
@@ -1633,12 +1586,10 @@ type function suggestVersion(from: type): type
 	const build = if rBuild ~= "+" then rBuild else ""
 	const rSemver = `{orZero(rMajor)}.{orZero(rMinor)}.{orZero(rPatch)}{prerelease}{build}`
 
-	const suggestions: { type } = {}
-	for i, v in suggestSemverMain(rSemver) do
-		suggestions[i] = types.singleton(v)
-	end
+	const suggestions = suggestSemverMain(rSemver)
+	table.insert(suggestions, 1, rSemver)
 
-	return types.unionof(types.singleton(rSemver), table.unpack(suggestions))
+	return suggestions
 end
 
 export type function validateVersion(semver: type): type
@@ -1653,15 +1604,15 @@ export type function validateVersion(semver: type): type
 		return semver
 	end
 
-	const suggestion = suggestVersion(semver)
 	const errStack: { string } = {}
 	if not isSemverValid(semverString, errStack) then
+		const suggestions = table.concat(suggestVersions(semverString), ", ")
 		print(`Invalid package version:\n\z
 		{table.concat(errStack, "\n")}\n\z
-		Did you mean: {suggestion}`)
+		Did you mean: {suggestions}`)
 	end
 
-	return types.unionof(types.string, suggestion) -- maybe someday this will show autocomplete results
+	return semver
 end
 
 return nil
