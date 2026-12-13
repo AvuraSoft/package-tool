@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 
 - Every manager manifest field is now supported, checked when pkgtool runs (and in the editor, except the fields under *Changed*), and written to the generated manifest:
@@ -109,7 +111,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Wally `include`, keeping `wally.toml` in the package when `exclude` or `.gitignore` would drop it, and pesde `overrides` and `patches`.
 - Release builds for Windows, Linux and macOS that toolchain managers can install.
 
-[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.3.0...HEAD
+[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/AvuraSoft/package-tool/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AvuraSoft/package-tool/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AvuraSoft/package-tool/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/AvuraSoft/package-tool/compare/v0.1.2...v0.1.3
