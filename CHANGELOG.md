@@ -27,6 +27,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Manifests are much cheaper to type check: a manifest using every manager section now takes about a fifth of the work it did, far under luau-lsp's complexity limit. `defineConfig` now returns the type of the table passed to it, instead of a read-write copy of the manifest type.
+- An invalid `version` now lists suggested versions in its type error (`Did you mean: 1.2.0, 1.2.1, ...`). `version` no longer has a type that includes the suggestions; that type never gave autocomplete.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
