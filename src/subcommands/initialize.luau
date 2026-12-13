@@ -44,7 +44,7 @@ const LICENSE_MARKERS: { { string } } = {
 	{ "This is free and unencumbered software released into the public domain", "Unlicense" },
 }
 
-const TEMPLATE = [[
+const TEMPLATE = [=[
 const defineConfig: typeof(require("@pkgtool/config")) = function(config)
 	return config
 end
@@ -57,12 +57,25 @@ return defineConfig({
 	publish = true,
 
 	-- Add a section for each package manager to publish to, for example:
-	-- wally = { realm = "shared" },
-	-- pesde = { target = { environment = "luau", lib = "src/init.luau" }, includes = { "src", "LICENSE" } },
-	-- ember = { target = { environment = "luau", main = "src/init.luau" } },
-	-- forest = { platform = "roblox", root = "src/init.luau", visibility = "public" },
+	--[[
+	wally = {
+		realm = "shared",
+	},
+	pesde = {
+		target = { environment = "luau", lib = "src/init.luau" },
+		includes = { "src", "LICENSE" },
+	},
+	ember = {
+		target = { environment = "luau", main = "src/init.luau" },
+	},
+	forest = {
+		platform = "roblox",
+		root = "src/init.luau",
+		visibility = "public",
+	},
+	]]
 })
-]]
+]=]
 
 -- Functions --
 
