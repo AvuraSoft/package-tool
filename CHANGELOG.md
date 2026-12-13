@@ -27,6 +27,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Every manager manifest field is now supported, checked when pkgtool runs (and in the editor, except the fields under *Changed*), and written to the generated manifest:
+  - Ember: `homepage`, `visibility`, `dev_dependencies`, `peer_dependencies`, `features`, `feature_files`, `overrides`, `patches`, `mirrors`, `workspace`, `tools`, `scripts`, `studio`, `config` and `highlight`. Also a list of targets (written as `[[target]]`), the target fields `definitions` and `requires`, the `portable` environment, and path, Git and `{ workspace = true }` dependencies with `channel`, `key`, `optional`, `features` and `default_features`.
+  - Wally: `place`, and the `dev` realm.
+  - pesde: `workspace_members`, and path dependencies.
+  - Forest: `mounts`, `overrides` and `excludes`.
+- Keys that contain `-` in the manager's manifest are written with `_` in the `.pkg.luau` (e.g. `ember.dev_dependencies` is written as `dev-dependencies`).
+- Warnings for dependencies that block publishing: pesde path dependencies, Ember path or Git dependencies without a `version`, and Ember channel dependencies.
+- `rewriteRequires` rewrites requires of Ember `peer_dependencies`, and follows Ember's `config.<environment>_packages_out` folders.
+
+### Changed
+
+- Manifests are cheaper to type check, so large ones stay under luau-lsp's complexity limit. Dependency fields use a single record for editor inference and autocomplete while still being checked against each specifier form. Type errors for them now name the closest form's problems (`closest match: ...`).
+- Rarely used, project-only fields are only checked when pkgtool runs, not in the editor: pesde's `overrides` and `patches`, and Ember's `features`, `feature_files`, `overrides`, `patches`, `mirrors`, `workspace`, `tools`, `scripts`, `studio`, `config` and `highlight`.
+
+### Fixed
+
+- `rewriteRequires` pointed Ember dependencies with a `roblox_server` target at `packages/roblox_server` instead of Ember's `packages/server`.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added
