@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-14
+
 ### Changed
 
 - Manifests are much cheaper to type check: a manifest using every manager section now takes about a fifth of the work it did, far under luau-lsp's complexity limit. `defineConfig` now returns the type of the table passed to it, instead of a read-write copy of the manifest type.
@@ -116,7 +118,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Wally `include`, keeping `wally.toml` in the package when `exclude` or `.gitignore` would drop it, and pesde `overrides` and `patches`.
 - Release builds for Windows, Linux and macOS that toolchain managers can install.
 
-[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.4.0...HEAD
+[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/AvuraSoft/package-tool/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/AvuraSoft/package-tool/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AvuraSoft/package-tool/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AvuraSoft/package-tool/compare/v0.1.3...v0.2.0
