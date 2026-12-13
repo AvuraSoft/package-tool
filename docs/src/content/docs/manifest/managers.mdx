@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside, Badge, LinkCard, CardGrid } from "@astrojs/starlight/components";
 
-Each section takes **that manager's own manifest fields**, under its own names. Dependencies, too, are declared per manager in its own format. For the fields themselves, each manager's reference is the source of truth:
+Each section takes **that manager's own manifest fields**, under the same names, dependencies included. For the full list, see each manager's own reference:
 
 <CardGrid>
 	<LinkCard title="Wally" description="wally.toml reference" href="https://github.com/UpliftGames/wally#manifest-format" />
@@ -22,7 +22,7 @@ This page covers only what pkgtool adds on top.
 
 ### Overriding base fields
 
-[Base fields](../overview/#base-fields) are copied into every section whose manager supports them. To **use a different value for one manager**, set it in that section:
+[Base fields](../overview/#base-fields) are copied into every section whose manager supports them. Set one in a section to **use a different value for that manager**:
 
 ```luau ins={3}
 version = "1.0.0",
@@ -31,15 +31,15 @@ wally = {
 },
 ```
 
-Your editor flags the duplicate. If it's intentional, silence the warning by annotating the value with `:: any`.
+Your editor flags this as a duplicate. If the override is intentional, annotate the value with `:: any`.
 
 ### Excluding the manifest
 
-For managers that support excludes (Wally and Ember), the `.pkg.luau` file is **automatically left out** of the published package.
+Wally and Ember support excludes, so pkgtool **automatically leaves the `.pkg.luau` out** of their packages.
 
 ### Rewriting requires
 
-You may know Roblox's built-in aliases, such as `@self`, `@game` and `@rbx`. You can also **define your own** in a `.luaurc` (or `.config.luau`), giving each dependency a short name:
+Besides Roblox's built-in aliases (`@self`, `@game`, `@rbx`), you can **define your own** in a `.luaurc` or `.config.luau`, giving each dependency a short name:
 
 ```json title=".luaurc"
 {
@@ -49,16 +49,23 @@ You may know Roblox's built-in aliases, such as `@self`, `@game` and `@rbx`. You
 }
 ```
 
-Then any file can `require("@signal")`. Compared with Instance paths like `script.Parent.Parent.Packages.signal` or relative paths like `"../../luau_packages/signal"`, custom aliases:
+```luau del={1} ins={2}
+local Signal = require(script.Parent.Parent.Packages.signal)
+local Signal = require("@signal")
+```
 
-- **Don't depend on where a file sits.** Move a module or reorganise folders, and its requires still work.
-- **Work outside Roblox.** They're plain string requires, so the same code runs in Lute, in tests and in CI, where `game` doesn't exist.
-- **Give your editor full types.** luau-lsp reads the same config, so it knows exactly which module each alias points to.
-- **Read as names.** `require("@signal")` says what it loads, not where it happens to be.
+Compared with Instance paths or relative paths, custom aliases:
 
-There's one catch for packages: aliases come from the config of the project that runs the code, **not from your package**. A consumer would have to alias your dependencies themselves: in their own `.luaurc` or `.config.luau` on Lute, or in a `.config` ModuleScript in their game on Roblox. So a package published with `require("@signal")` breaks for its users. `rewriteRequires` lets you keep writing custom aliases and still publish a package that works.
+- **Survive moves.** Reorganise folders and every require still works.
+- **Work outside Roblox.** The same code runs in Lute, tests and CI, where `game` doesn't exist.
+- **Give your editor full types.** luau-lsp reads the same config.
+- **Read as names.** `require("@signal")` says what it loads, not where it lives.
 
-Wally, pesde and Ember each install a link to every dependency at a fixed place relative to your package, named after the dependency's key in your manifest. With `rewriteRequires` on, pkgtool rewrites each `require("@dep")` into a relative path to that link while publishing, so the published package finds its dependencies wherever it's installed:
+<Aside type="caution" title="The catch: aliases belong to whoever runs the code">
+Aliases come from the consumer's config, **not from your package**. Published as-is, `require("@signal")` breaks unless every user aliases your dependencies themselves.
+</Aside>
+
+Turn on `rewriteRequires` to keep writing aliases and still publish a package that works for everyone:
 
 ```luau ins={3}
 name = "scope/name",
@@ -66,31 +73,52 @@ version = "1.0.0",
 rewriteRequires = true,
 ```
 
+Wally, pesde and Ember each install a link to every dependency at a fixed place relative to your package, named after its key in your manifest. While publishing, pkgtool rewrites each `require("@dep")` into a relative path to that link:
+
+```luau title="src/init.luau, as published to pesde" del={1} ins={2}
+local Signal = require("@signal")
+local Signal = require("./luau_packages/signal")
+```
+
 | Manager | Link to `dep` | Rewritten from `src/init.luau` | Needs |
 | --- | --- | --- | --- |
 | Wally | Beside the package's Instance | `./dep` | A `default.project.json` whose tree `$path` is your source folder (e.g. `"src"`) |
 | pesde | `<package>/<environment>_packages/dep` | `./luau_packages/dep` | `target.lib` |
 | Ember | `<package>/packages/<environment>/dep`, using the dependency's `target` if it sets one | `./packages/luau/dep` | `target.main` |
-| Forest | Not supported yet | | `forest.rewriteRequires = false` if the base field is on |
+| Forest | <Badge text="not supported yet" variant="note" size="small" /> | | Set `forest.rewriteRequires = false` if the base field is on |
 
-- **Which requires**: string requires whose alias is a key in the section's runtime dependencies: Wally's `dependencies`, pesde's `dependencies` and `peer_dependencies`, and Ember's `dependencies`. Aliases match case-insensitively. Everything else, such as Roblox's built-in aliases, `@lute/...` and dev dependencies, is left alone.
-- **Which files**: every `.luau` and `.lua` file in the folder holding the entry module (`src` for `src/init.luau`) and its subfolders. That folder can't be the project root.
-- **Roblox warnings**: Roblox reads the `.config` ModuleScript closest to a script, and a `.config.luau` in your source folder becomes one in every installed copy. For Roblox targets (Wally, and pesde or Ember with a `roblox` or `roblox_server` environment), pkgtool warns about an alias in such a config that points outside your source folder, unless it points at a dependency's link from the table, since that path won't exist in installed copies. It also warns about an alias require it leaves alone that no config shipped with your package defines, which works only if the consumer's game happens to define that alias. Config files themselves are never rewritten.
-- **What fails**: a require of a path inside a dependency (`require("@dep/sub")`), since installed packages only expose their entry: require `"@dep"` and index the module instead. A missing requirement from the table, or a file that can't be parsed, fails too. Either way, only that manager fails, before any file is written.
+#### What's rewritten
 
-Rewritten files replace your originals only while the manager's command runs, and are **restored afterwards**, just like generated manifests, so nothing you've committed changes. Each rewrite is listed in the output; preview them with `--dry-run`.
+| | Rewritten | Left alone |
+| --- | --- | --- |
+| **Requires** | String requires whose alias is a runtime dependency key: Wally's `dependencies`, pesde's `dependencies` and `peer_dependencies`, Ember's `dependencies`. Matched case-insensitively. | Roblox's built-in aliases, `@lute/...`, dev dependencies and anything else |
+| **Files** | Every `.luau` and `.lua` file in the entry module's folder (`src` for `src/init.luau`) and below. That folder can't be the project root. | Config files (`.config.luau`, `.config.lua`) |
+
+Rewritten files stand in for your originals only while the manager runs. Your originals are then **restored**, so nothing you've committed changes. Each rewrite is listed in the output, and you can preview them with `--dry-run`.
+
+<Aside type="danger" title="What fails">
+- **Requiring a path inside a dependency**, like `require("@dep/sub")`. Installed packages only expose their entry, so require `"@dep"` and index the module instead.
+- **A missing requirement** from the *Needs* column above, or **a file that can't be parsed**.
+
+Either way, only that manager fails, and it fails before any file is written.
+</Aside>
+
+#### Roblox warnings
+
+Roblox reads the `.config` ModuleScript closest to a script, so a `.config.luau` in your source folder ships as one in every installed copy of your package. For Roblox targets (Wally, and pesde or Ember with a `roblox` or `roblox_server` environment), pkgtool warns about:
+
+- **A shipped alias pointing outside your source folder**, since that path won't exist in installed copies. Aliases pointing at a dependency's link from the table above are fine.
+- **An alias require that isn't rewritten and that no shipped config defines.** It only works if the consumer's game happens to define that alias.
 
 ## Wally
 
 - `realm` defaults to `"shared"`; `registry` defaults to the public index.
 - Dash-separated keys are **written with underscores**: `server_dependencies`, `dev_dependencies`.
-- `wally.toml` is **always kept** in the package, even if `exclude` or `.gitignore` would drop it, since the registry rejects packages without it.
+- `wally.toml` is **always packaged**, even if `exclude` or `.gitignore` would drop it, since the registry rejects packages without it.
 - Other managers' manifests and lockfiles (`pesde.toml`, `pesde.lock`, `ember.toml`, `ember.lock`, `forest.json`, `forest-lock.json`) are **always excluded**.
 
 <Aside type="caution" title="include isn't an allowlist">
-In Wally, a file matching `include` is always packaged, but **so is every other file** unless `exclude` matches it.
-
-To package only specific files, exclude everything, then include what you need *plus the directories containing it* (an excluded directory skips everything below it):
+In Wally, a file matching `include` is always packaged, but **so is every other file** unless `exclude` matches it. To package only specific files, exclude everything, then include what you need, plus the directories that contain it (an excluded directory skips everything below it):
 
 ```luau
 wally = {
@@ -99,9 +127,7 @@ wally = {
 },
 ```
 
-In Wally's globs, `*` **matches across `/`**, just like `**`.
-
-Setting `include` without `exclude` is a **type error**. Annotate `include` as `any` to allow it anyway.
+In Wally's globs, `*` **matches across `/`**, just like `**`. Setting `include` without `exclude` is a **type error**; annotate `include` as `any` to allow it anyway.
 </Aside>
 
 ## pesde
@@ -109,7 +135,7 @@ Setting `include` without `exclude` is a **type error**. Annotate `include` as `
 | Field | Notes |
 | --- | --- |
 | `target` <Badge text="required" variant="danger" size="small" /> | |
-| `name` | Defaults to the base name with `-` replaced by `_` (pesde doesn't allow dashes). |
+| `name` | Defaults to the base name with `-` replaced by `_`, since pesde doesn't allow dashes. |
 | `index` | The index to publish to (passed as `--index`). |
 | `overrides`, `patches` | Written to `pesde.toml` as given. Use `["foo>bar"]` keys for override paths. |
 

@@ -5,25 +5,32 @@ sidebar:
   order: 0
 ---
 
-import { LinkCard, CardGrid } from "@astrojs/starlight/components";
+import { Badge } from "@astrojs/starlight/components";
 
-pkgtool has five commands. **`publish`, `install` and `version`** are for everyday use; **`init` and `setup`** get a project ready.
+pkgtool has five commands. Over a package's life, you'll typically use them in this order:
 
-```sh
-pkgtool init                # write a starter manifest and set up type checking
-pkgtool install             # install dependencies for development
-pkgtool publish --dry-run   # check what would be published
-pkgtool publish             # publish to every manager in the manifest
-pkgtool version bump minor  # bump the version for the next release
-```
-
-<CardGrid>
-	<LinkCard title="publish" description="Publish to every manager your manifest has a section for." href="publish/" />
-	<LinkCard title="install" description="Write one manager's manifest and install your dependencies for development." href="install/" />
-	<LinkCard title="version" description="Bump, drop or set the version in your manifest." href="version/" />
-	<LinkCard title="init" description="Write a starter default.pkg.luau and set up type checking." href="init/" />
-	<LinkCard title="setup" description="Install the editor type definitions and set the alias in .luaurc or .config.luau." href="setup/" />
-</CardGrid>
+<ol class="av-timeline not-content">
+	<li>
+		<a href="init/"><code>init</code></a>
+		<span>Write a starter <code>default.pkg.luau</code>, then run <a href="setup/"><code>setup</code></a> to install the editor types and set the alias in <code>.luaurc</code> or <code>.config.luau</code>.</span>
+	</li>
+	<li>
+		<a href="install/"><code>install</code></a>
+		<span>Write one manager's manifest and install your dependencies for development.</span>
+	</li>
+	<li>
+		<a href="publish/#dry-runs"><code>{"publish --dry-run"}</code></a>
+		<span>Have each manager check the package without publishing it.</span>
+	</li>
+	<li>
+		<a href="publish/"><code>publish</code></a>
+		<span>Publish to every manager your manifest has a section for.</span>
+	</li>
+	<li>
+		<a href="version/"><code>version bump</code></a>
+		<span>Bump, drop or set the version in your manifest for the next release.</span>
+	</li>
+</ol>
 
 ## Global flags
 
@@ -36,6 +43,6 @@ pkgtool version bump minor  # bump the version for the next release
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Success. |
-| `1` | **Failure**, e.g. a validation error or a manager that failed to publish. |
-| `2` | **Usage error**, e.g. an unknown option, an unknown manager in `--only`, or `install` without a manager to use. |
+| `0` | <Badge text="success" variant="success" size="small" /> |
+| `1` | <Badge text="failure" variant="danger" size="small" /> The manifest failed validation, or a manager failed. |
+| `2` | <Badge text="usage error" variant="caution" size="small" /> An unknown option, an unknown manager in `--only`, or `install` with no manager to use. |

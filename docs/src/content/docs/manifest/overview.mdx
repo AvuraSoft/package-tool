@@ -7,14 +7,16 @@ sidebar:
 
 import { Aside, Badge } from "@astrojs/starlight/components";
 
-A single `.pkg.luau` file describes your whole package. It's **plain Luau that returns a table**: shared [base fields](#base-fields) first, then one [section](#manager-sections) per package manager. Below, the highlighted lines are the `defineConfig` boilerplate and the manager sections.
+A single `.pkg.luau` file describes your whole package. It's **plain Luau that returns a table**: [base fields](#base-fields) shared by every manager, then one [section](#manager-sections) per package manager.
 
-```luau title="default.pkg.luau" {1-3} {14-29}
+```luau title="default.pkg.luau"
+-- Boilerplate that gives the table its type, for editor type checking
 const defineConfig: typeof(require("@pkgtool/config")) = function(config)
 	return config
 end
 
 return defineConfig({
+	-- Base fields, shared by every manager
 	name = "my-scope/my-package",
 	version = "1.0.0",
 	license = "MIT",
@@ -23,6 +25,7 @@ return defineConfig({
 	repository = "https://github.com/my-scope/my-package",
 	publish = true,
 
+	-- One section per package manager to publish to
 	wally = {
 		realm = "shared",
 		dependencies = { Promise = "evaera/promise@^4.0.0" },
@@ -44,27 +47,36 @@ return defineConfig({
 
 ## How type checking works
 
-At runtime, `defineConfig` is just an identity function. What matters is its *type*: with a Luau LSP and the new type solver, your editor checks the manifest **as you write it**. pkgtool checks it again when it runs, so even a manifest never opened in an editor is validated.
+At runtime, `defineConfig` just returns its argument. What matters is its *type*: with luau-lsp and the new type solver, your editor checks the manifest **as you write it**. pkgtool checks it again when it runs, so a manifest never opened in an editor is still validated.
 
 <Aside type="tip" title="Editor can't find @pkgtool/config?">
-Run [`pkgtool setup`](../../commands/setup/) from your package's directory to install the alias, then restart the LSP.
+Run [`pkgtool setup`](../../commands/setup/) from your package's directory, then restart luau-lsp.
 </Aside>
 
 ## Base fields
 
-Top-level fields, shared by every manager.
+These top-level fields are shared by every manager.
 
 | Field | Description |
 | --- | --- |
-| `name` <Badge text="required" variant="danger" size="small" /> | In the form `scope/name`, using lowercase letters, digits and `-`. |
+| `name` <Badge text="required" variant="danger" size="small" /> | `scope/name`, using lowercase letters, digits and `-`. |
 | `version` <Badge text="required" variant="danger" size="small" /> | A [SemVer 2.0.0](https://semver.org) version. |
-| `license` | An [SPDX identifier](https://spdx.org/licenses/). pkgtool warns about identifiers it doesn't recognise. |
-| `description` | Passed to the managers that support it. |
-| `authors` | Passed to the managers that support it. |
-| `repository` | Passed to the managers that support it. |
-| `rewriteRequires` | Rewrite requires of dependencies for each manager's install layout while publishing. Defaults to `false`; a section's own `rewriteRequires` takes precedence. See [Rewriting requires](../managers/#rewriting-requires). |
-| `devManager` | The manager [`pkgtool install`](../../commands/install/) uses without `--with`: `wally`, `pesde`, `ember` or `forest`. It must have a section. Defaults to the only section when there's just one. |
-| `publish` | Whether to publish to each manager that has a section. Defaults to `true`. A section's own `private` field **takes precedence**, so `private = true` skips just that manager. |
+| `license` | An [SPDX identifier](https://spdx.org/licenses/). pkgtool warns about ones it doesn't recognise. |
+| `description`, `authors`, `repository` | Passed to the managers that support them; see below. |
+| `rewriteRequires` | Rewrite dependency requires for each manager while publishing. Defaults to `false`. See [Rewriting requires](../managers/#rewriting-requires). |
+| `devManager` | The manager [`pkgtool install`](../../commands/install/) uses when you don't pass `--with`. It must have a section. Defaults to the only section, if there's just one. |
+| `publish` | Whether to publish to each manager with a section. Defaults to `true`. A section's own `private` field **takes precedence**, so `private = true` skips just that manager. |
+
+Which managers receive the optional metadata:
+
+| Field | Wally | pesde | Ember | Forest |
+| --- | :---: | :---: | :---: | :---: |
+| `license` | ✓ | ✓ | ✓ | ✓ |
+| `description` | ✓ | ✓ | ✓ | ✓ |
+| `authors` | ✓ | ✓ | ✓ | — |
+| `repository` | ✓ | ✓ | ✓ | — |
+
+To give one manager a different value, [override it in that section](../managers/#overriding-base-fields).
 
 ## Manager sections
 

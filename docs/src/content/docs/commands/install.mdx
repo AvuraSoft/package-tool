@@ -6,44 +6,42 @@ sidebar:
   order: 2
 ---
 
-import { Aside } from "@astrojs/starlight/components";
+import { Aside, Steps } from "@astrojs/starlight/components";
 
 ```sh
 pkgtool install [--with <manager>] [options] [-- <manager arguments>]
 ```
 
-Installs your package's dependencies **while you develop and test it**, using one package manager. pkgtool writes that manager's manifest (`pesde.toml`, `wally.toml`, `ember.toml` or `forest.json`) next to your `.pkg.luau`, then runs its install command. Dependencies stay declared in the `.pkg.luau`, so you never maintain a second copy of them.
+Installs your dependencies with one package manager, **for development and testing**. Your dependencies stay declared in the `.pkg.luau`, so there's no second copy to keep in sync.
 
 ```sh
-pkgtool install                          # uses devManager, or the only section
-pkgtool install --with pesde             # writes pesde.toml, runs 'pesde install'
-pkgtool install -w pesde --locked        # 'pesde install --locked', e.g. in CI
-pkgtool install -w pesde -- --prod       # pass arguments on to the manager
+pkgtool install                     # uses devManager, or the only section
+pkgtool install --with pesde        # writes pesde.toml, runs 'pesde install'
+pkgtool install -w pesde --locked   # 'pesde install --locked', e.g. in CI
+pkgtool install -w pesde -- --prod  # pass arguments on to the manager
 ```
 
-Unlike `publish`, **`install` leaves the generated manifest in place**. Lockfiles sit next to it, and the manager's other commands (scripts, `pesde run`, a locked install in CI) need it there.
+`pkgtool i` is short for `pkgtool install`.
 
 ## Options
 
 | Option | Description |
 | --- | --- |
-| `-w`, `--with <manager>` | The manager to install with: `wally`, `pesde`, `ember` or `forest`. See [Choosing the manager](#choosing-the-manager). |
+| `-w`, `--with <manager>` | The manager to install with. See [Choosing the manager](#choosing-the-manager). |
 | `-m`, `--manifest <file>` | The manifest to install from. Defaults to `default.pkg.luau`. |
-| `-l`, `--locked` | Install exactly what the lockfile records, failing if it's missing or out of date. See [What happens](#what-happens) for each manager's flag. |
-| `-f`, `--force` | Replace a manifest file that pkgtool didn't generate, or that changed since it did. See [Keeping your edits safe](#keeping-your-edits-safe). |
-| `-- <arguments>` | Everything after `--` is passed on to the manager's install command. Other bare words are a usage error. |
-
-`pkgtool i` is short for `pkgtool install`.
+| `-l`, `--locked` | Install exactly what the lockfile records, failing if it's missing or stale. |
+| `-f`, `--force` | Replace a manifest file that pkgtool didn't generate, or that has changed since it did. See [Keeping your edits safe](#keeping-your-edits-safe). |
+| `-- <arguments>` | Passed on to the manager's install command. Other bare words are a usage error. |
 
 ## Choosing the manager
 
-pkgtool installs with the first of these that applies:
+pkgtool uses the first of these that applies, and stops with a usage error if none do:
 
-1. The manager named with `--with`.
-2. The manifest's [`devManager`](../../manifest/overview/#base-fields) field.
-3. The manifest's only section, when it has just one.
+1. `--with <manager>`
+2. The manifest's [`devManager`](../../manifest/overview/#base-fields) field
+3. The manifest's only section, when it has just one
 
-With several sections and neither of the first two, `install` stops with a usage error. The manager you pick must have a section in the manifest.
+Whichever manager is chosen must have a section in the manifest.
 
 ```luau title="default.pkg.luau" ins={4}
 return defineConfig({
@@ -56,38 +54,48 @@ return defineConfig({
 
 ## What happens
 
-1. **The manifest is loaded and validated**, as for `publish`.
-2. **The manager's manifest file is written**, exactly as `publish` would generate it, dev dependencies included. pkgtool writes it again on every install, so it stays in step with your `.pkg.luau`.
-3. **The manager's install command runs** from the manifest's directory:
+<Steps>
 
-| Manager | Command | With `--locked` |
-| --- | --- | --- |
-| Wally | `wally install` | Not available: Wally has no locked install, so `--locked` is a usage error. |
-| pesde | `pesde install` | `pesde install --locked` |
-| Ember | `embr install` | `embr install --locked` |
-| Forest | `forest install` | `forest install --frozen` |
+1. Validate the `.pkg.luau`
+2. Write the manager's manifest, dev dependencies included
+3. Run its install command
 
-As with `publish`, the manager's output is printed once its command finishes.
+</Steps>
+
+The manifest is generated exactly as `publish` generates it, and rewritten on every install so it stays in step with your `.pkg.luau`. The install command then runs from the manifest's directory:
+
+| Manager | Writes | Runs | With `--locked` |
+| --- | --- | --- | --- |
+| Wally | `wally.toml` | `wally install` | *Usage error: Wally has no locked install* |
+| pesde | `pesde.toml` | `pesde install` | `pesde install --locked` |
+| Ember | `ember.toml` | `embr install` | `embr install --locked` |
+| Forest | `forest.json` | `forest install` | `forest install --frozen` |
+
+<Aside type="note" title="Unlike publish, the file stays">
+`publish` removes the manifest it generates, but `install` leaves it in place. Lockfiles sit next to it, and the manager's other commands (scripts, `pesde run`, a locked install in CI) need it there.
+</Aside>
 
 ## Keeping your edits safe
 
-Because the generated file is replaced on every install, **edit the `.pkg.luau`, not the generated file**. A manager's own `add` command, such as `pesde add`, edits the generated file, so add the dependency to the `.pkg.luau` instead.
+<Aside type="caution" title="Edit the .pkg.luau, not the generated file">
+Treat the generated file as output: it's rewritten on every install, and pkgtool won't overwrite it once it's been edited. That includes edits from commands like `pesde add`, so add dependencies to the `.pkg.luau` instead.
+</Aside>
 
-To avoid throwing work away, pkgtool keeps a copy of each file it generates in `~/.pkgtool/generated/` (or under `PKGTOOL_HOME`). It **refuses to replace** a file that doesn't match that copy, and explains why:
+pkgtool keeps a copy of each file it generates in `~/.pkgtool/generated/` (or under `PKGTOOL_HOME`), and **refuses to replace** a file that doesn't match its copy. That happens when:
 
-- **It was edited** since pkgtool generated it.
-- **pkgtool didn't generate it**, e.g. a `pesde.toml` you wrote by hand before switching to pkgtool.
-- **pkgtool has no copy of it**, e.g. a file generated on another machine.
+- **The file was edited** after pkgtool generated it.
+- **pkgtool didn't generate it**, such as a hand-written `pesde.toml` from before you used pkgtool.
+- **pkgtool has no copy of it**, for example because it was generated on another machine.
 
-Move anything you want to keep into the `.pkg.luau`, then run again with `--force` to replace the file. A file that already matches what pkgtool would write is never a problem.
+Move anything you want to keep into the `.pkg.luau`, then run again with `--force`. A file that already matches what pkgtool would write is never a problem.
 
 <Aside type="note" title="Why a copy outside the project?">
-Generated TOML files start with a "Generated by pkgtool" comment, but JSON has no comments, so a hand-written `forest.json` would look the same as a generated one. The copy works for every manager.
+Generated TOML files start with a "Generated by pkgtool" comment, but JSON has no comments, so a hand-written `forest.json` would look just like a generated one. Comparing against a copy works for every manager.
 </Aside>
 
 ## .gitignore
 
-The generated manifest and the folders a manager installs into don't belong in Git. They also don't belong in your published package, and **Wally packages every file `.gitignore` doesn't exclude**. After installing, pkgtool warns about the generated manifest, and about any new top-level folder the install created, that `.gitignore` doesn't cover:
+Keep the generated manifest and install folders out of both Git and your published package. This matters most for Wally, which **packages every file `.gitignore` doesn't exclude**. After installing, pkgtool warns if `.gitignore` doesn't cover the generated manifest or a new top-level folder. For example, after installing with pesde:
 
 ```sh title=".gitignore"
 # Generated by 'pkgtool install'
@@ -96,10 +104,10 @@ The generated manifest and the folders a manager installs into don't belong in G
 *_packages/
 ```
 
-Whether to commit the lockfile is up to you. Committing it makes `pkgtool install --locked` reproducible in CI. The other managers' lockfiles never end up in a Wally package, because pkgtool excludes them.
+Whether to commit the lockfile is up to you; committing it makes `--locked` installs reproducible in CI. Either way, other managers' lockfiles never end up in a Wally package.
 
-## With publish
+## Using install with publish
 
-Nothing changes for `publish`. It [backs up](../publish/#existing-manifest-files) the generated file like any existing manifest, publishes with a freshly generated one, then puts yours back.
+Nothing changes for `publish`: it [backs up](../publish/#existing-manifest-files) the generated file like any existing manifest, publishes with a fresh one, then puts yours back.
 
-`install` refuses to run while an interrupted `publish` has left backups, because the file on disk might be the one `publish` staged. Restore them first with `pkgtool publish --restore-backups`.
+`install` refuses to run while an interrupted `publish` has left backups, since the file on disk might be the one `publish` staged. Restore them first with `pkgtool publish --restore-backups`.

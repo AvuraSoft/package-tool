@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside, FileTree } from "@astrojs/starlight/components";
 
-For working on pkgtool itself. You'll need [Lute](https://lute.luau.org), [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) and [StyLua](https://github.com/JohnnyMorganz/StyLua).
+This section covers working on pkgtool itself. You'll need [Lute](https://lute.luau.org), [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) and [StyLua](https://github.com/JohnnyMorganz/StyLua).
 
 ## Common tasks
 
@@ -21,7 +21,7 @@ For working on pkgtool itself. You'll need [Lute](https://lute.luau.org), [luau-
 
 ### Type checking
 
-pkgtool uses the **new type solver**:
+pkgtool is checked with the **new type solver**:
 
 ```sh
 luau-lsp analyze --platform=standard --flag:LuauSolverV2=true --settings=.vscode/settings.json src tests .lute
@@ -29,7 +29,7 @@ luau-lsp analyze --platform=standard --flag:LuauSolverV2=true --settings=.vscode
 
 ### Embedded type definitions
 
-The executable carries its own copy of the `defineConfig` types for `pkgtool setup` to install:
+The executable carries its own copy of the `defineConfig` types, for `pkgtool setup` to install:
 
 <FileTree>
 - src/
@@ -39,10 +39,12 @@ The executable carries its own copy of the `defineConfig` types for `pkgtool set
     - config/ the source of truth
 </FileTree>
 
-**Whenever you change `src/types/config/`, run `.lute/generateTypedefs.luau`.** A test fails while the generated file is stale.
+<Aside type="tip">
+**Changed `src/types/config/`? Run `.lute/generateTypedefs.luau`.** A test fails until the generated file is up to date.
+</Aside>
 
 <Aside type="caution" title="Lute version">
-pkgtool needs Lute **1.0.1-nightly.20261119 or newer**, like the version pinned in the repository's toolchain file. Output goes through `io.write`, warnings and errors through `io.ewrite`. Older builds lack `io.ewrite`, and their `io.write` *blocks forever* when stdout is redirected to a file.
+pkgtool needs Lute **1.0.1-nightly.20261119 or newer**, as pinned in `rokit.toml`. Older builds lack `io.ewrite` (used for warnings and errors), and their `io.write` *blocks forever* when stdout is redirected to a file.
 </Aside>
 
 ## Docs

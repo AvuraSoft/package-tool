@@ -6,57 +6,69 @@ sidebar:
   order: 5
 ---
 
-import { Aside } from "@astrojs/starlight/components";
+import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
 
 ```sh
 pkgtool setup [-f | --force] [--config <.luaurc | .config.luau>]
 ```
 
-Sets up editor type checking for your manifest in two steps:
+Sets up editor type checking for your manifest:
 
-1. **Installs the `defineConfig` type definitions** to `~/.pkgtool/typedefs/<version>/config/`.
-2. **Adds a `pkgtool` alias** pointing at `~/.pkgtool/typedefs/<version>`, so your manifest can `require("@pkgtool/config")`. It goes in whichever Luau config the project has, `.luaurc` or `.config.luau`. If there's neither, pkgtool creates a `.luaurc` (or a `.config.luau` with `--config .config.luau`):
+<ol class="av-flow">
+	<li>Install the <code>defineConfig</code> types to <code>~/.pkgtool/typedefs/&lt;version&gt;/</code></li>
+	<li>Point a <code>pkgtool</code> alias at them</li>
+</ol>
 
-```json title=".luaurc" ins={3-5}
-{
-  "languageMode": "strict",
-  "aliases": {
-    "pkgtool": "~/.pkgtool/typedefs/0.1.0"
-  }
-}
-```
+Your manifest can then `require("@pkgtool/config")`. pkgtool adds the alias to whichever Luau config your project already has. If it has neither, pkgtool creates a `.luaurc`, or a `.config.luau` if you pass `--config .config.luau`.
 
-Or, in a [`.config.luau`](https://rfcs.luau.org/config-luauconfig.html):
+<Tabs syncKey="luau-config">
+	<TabItem label=".luaurc">
+		```json title=".luaurc" ins={3-5}
+		{
+		  "languageMode": "strict",
+		  "aliases": {
+		    "pkgtool": "~/.pkgtool/typedefs/0.1.0"
+		  }
+		}
+		```
+	</TabItem>
+	<TabItem label=".config.luau">
+		```luau title=".config.luau" ins={4-6}
+		return {
+			luau = {
+				languagemode = "strict",
+				aliases = {
+					pkgtool = "~/.pkgtool/typedefs/0.1.0",
+				},
+			},
+		}
+		```
+	</TabItem>
+</Tabs>
 
-```luau title=".config.luau" ins={4-6}
-return {
-	luau = {
-		languagemode = "strict",
-		aliases = {
-			pkgtool = "~/.pkgtool/typedefs/0.1.0",
-		},
-	},
-}
-```
-
-The definitions are built into the executable, so **nothing is copied into your project**. Because the alias uses a `~/` path, the same config works on any machine that has run `pkgtool setup` for that version.
+The definitions are built into the executable, so **nothing is copied into your project**. The `~/` path means the same config works on any machine that has run `pkgtool setup` for that version.
 
 ## Options
 
 | Option | Description |
 | --- | --- |
-| `-f`, `--force` | Replace an existing `pkgtool` alias that points somewhere other than pkgtool's definitions. |
-| `--config <file>` | The config to create when the project has none: `.luaurc` (default) or `.config.luau`. An existing config always takes priority. |
+| `-f`, `--force` | Replace a `pkgtool` alias that points somewhere other than pkgtool's definitions. |
+| `--config <file>` | The config to create when the project has none: `.luaurc` (default) or [`.config.luau`](https://rfcs.luau.org/config-luauconfig.html). An existing config is always used instead. |
 
 ## Good to know
 
 - **Each version gets its own directory**, so projects pinned to different pkgtool versions each check against the right definitions.
-- **`PKGTOOL_HOME` changes the install location** (default `~/.pkgtool`). Outside your home directory, the alias is written as an absolute path.
-- **The definitions are editor-only.** `publish` and `version` don't use them, so collaborators and CI only need `setup` for type checking.
-- **`.luaurc` must be valid JSON.** Otherwise pkgtool leaves it alone and prints the alias to add yourself.
-- **`.config.luau` is edited in place.** Only the `pkgtool` entry changes; comments and formatting are kept, and missing `luau` and `aliases` tables are added. The config must use table constructors, either `return { ... }` or a returned top-level `local`. If it's built another way (e.g. by a function call), pkgtool leaves it alone and prints the alias to add yourself.
-- **Use one config per directory.** Luau rejects a directory with both `.luaurc` and `.config.luau`, so `setup` errors until you remove one.
+- **`PKGTOOL_HOME` moves the install** (default `~/.pkgtool`). If it's outside your home directory, the alias is written as an absolute path.
+- **The definitions are only for your editor.** No other command needs them, so collaborators and CI only need to run `setup` if they want type checking.
+- **One config per directory.** Luau rejects a directory with both `.luaurc` and `.config.luau`, so `setup` stops with an error until you remove one.
+
+pkgtool edits an existing config only when it can do so safely. Otherwise it leaves the file alone and prints the alias for you to add.
+
+| Config | Edited when… |
+| --- | --- |
+| `.luaurc` | It's valid JSON. |
+| `.config.luau` | It's built from table constructors: `return { ... }`, or a top-level `local` that's returned. pkgtool changes only the `pkgtool` entry, adds any missing `luau` and `aliases` tables, and keeps your comments and formatting. |
 
 <Aside type="tip" title="Upgraded pkgtool?">
-**Re-run `pkgtool setup`** to point the alias at the new version's definitions. Aliases from older pkgtool versions are updated without `--force`.
+**Re-run `pkgtool setup`** to point the alias at the new version's definitions. An alias that points at an older version is updated without `--force`.
 </Aside>

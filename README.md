@@ -31,17 +31,25 @@
 
 ---
 
-Describe your package once in a `.pkg.luau` file. `pkgtool publish` generates `wally.toml`, `pesde.toml`, `ember.toml` and `forest.json`, runs each manager's publish command, then cleans up. **The `.pkg.luau` stays the only file you edit.**
+Describe your package once in a `.pkg.luau` file. `pkgtool publish` generates each manager's manifest, runs its publish command, then cleans up. **The `.pkg.luau` stays the only file you edit.**
+
+```mermaid
+flowchart LR
+    M["default.pkg.luau"] --> W["wally.toml"] --> RW[("Wally")]
+    M --> P["pesde.toml"] --> RP[("pesde")]
+    M --> E["ember.toml"] --> RE[("Ember")]
+    M --> F["forest.json"] --> RF[("Forest")]
+```
 
 ## Features
 
-- **Typed manifest**: checked in your editor by luau-lsp, then again by pkgtool at publish time.
-- **One command, four registries**: publish to Wally, pesde, Ember and Forest, or pick some with `--only`/`--skip`.
+- **Typed manifest**: checked by luau-lsp as you write, and again by pkgtool before anything runs.
+- **One command, four registries**: publish to all of them at once, or pick some with `--only` / `--skip`.
 - **Dry runs**: `--dry-run` runs each manager's own dry run before anything goes live.
 - **Safe with existing files**: an existing `wally.toml` or similar is backed up and restored, even on failure or Ctrl+C.
-- **Dependencies that resolve anywhere**: with `rewriteRequires`, requires of dependencies (`require("@dep")`) are rewritten for each manager's install layout while publishing, so consumers need no alias setup.
-- **Development installs**: `pkgtool install --with pesde` writes `pesde.toml` from the manifest and installs your dependencies, so you can test without keeping a second copy of them.
-- **Version bumping**: `pkgtool version bump minor` edits the manifest without touching comments or formatting.
+- **Requires that resolve anywhere**: `rewriteRequires` turns `require("@dep")` into each manager's install path while publishing, so consumers need no alias setup.
+- **Development installs**: `pkgtool install --with pesde` writes `pesde.toml` and installs your dependencies, with no second copy to maintain.
+- **Version bumping**: `pkgtool version bump minor` updates the version and keeps comments and formatting intact.
 
 ## Install
 
@@ -51,7 +59,7 @@ Add `AvuraSoft/package-tool` to your toolchain manager under the tool name `pkgt
 rokit add AvuraSoft/package-tool pkgtool
 ```
 
-pkgtool *runs* the package managers rather than replacing them, so **install the ones you publish to as well**. See [Installation](https://docs.avurasoft.com/package-tool/getting-started/installation/) for other options.
+pkgtool *runs* the package managers rather than replacing them, so **install the ones you publish to as well**. See [Installation](https://docs.avurasoft.com/package-tool/getting-started/installation/) for details.
 
 ## Usage
 
@@ -79,7 +87,7 @@ return defineConfig({
 })
 ```
 
-Each section takes that manager's own manifest fields. See [the manifest docs](https://docs.avurasoft.com/package-tool/manifest/overview/) for the full reference, and [Authentication](https://docs.avurasoft.com/package-tool/guides/authentication/) for publishing from CI.
+Each section takes that manager's own manifest fields. See [the manifest docs](https://docs.avurasoft.com/package-tool/manifest/overview/) for the full reference and [Authentication](https://docs.avurasoft.com/package-tool/guides/authentication/) for publishing from CI.
 
 ## Contributing
 

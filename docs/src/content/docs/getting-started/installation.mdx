@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside, Badge, Steps, Tabs, TabItem } from "@astrojs/starlight/components";
 
-The easiest route to install pkgtool is with a **toolchain manager**, which downloads a prebuilt, standalone executable.
+The easiest way to install pkgtool is with a **toolchain manager**, which downloads a prebuilt standalone executable for your platform.
 
 ## Install pkgtool
 
@@ -15,13 +15,13 @@ The easiest route to install pkgtool is with a **toolchain manager**, which down
 	<TabItem label="Toolchain manager (recommended)" icon="rocket">
 		<Steps>
 
-		1. **Add pkgtool** with repository `AvuraSoft/package-tool` and tool name `pkgtool`. For example, with [Rokit](https://github.com/rojo-rbx/rokit):
+		1. **Add pkgtool** from the `AvuraSoft/package-tool` repository, under the tool name `pkgtool`. For example, with [Rokit](https://github.com/rojo-rbx/rokit):
 
 		   ```sh
 		   rokit add AvuraSoft/package-tool pkgtool
 		   ```
 
-		   To install globally instead, most toolchain managers have a flag (with Rokit, `--global`).
+		   Most toolchain managers can also install tools globally. With Rokit, add `--global`.
 
 		2. **Verify** the install:
 
@@ -35,11 +35,11 @@ The easiest route to install pkgtool is with a **toolchain manager**, which down
 		   pkgtool setup
 		   ```
 
-		   *Starting a new package?* Skip this step: [`pkgtool init`](../../commands/init/) runs [`setup`](../../commands/setup/) for you.
+		   If you're starting a new package, you can skip this step: [`pkgtool init`](../../commands/init/) runs [`setup`](../../commands/setup/) for you.
 
 		</Steps>
 
-		Prebuilt executables are available for multiple platforms and architectures (determined by Lute):
+		Prebuilt executables are available for every platform Lute supports:
 
 		| Platform | Architectures |
 		| --- | --- |
@@ -48,7 +48,7 @@ The easiest route to install pkgtool is with a **toolchain manager**, which down
 		| macOS | aarch64 (Apple silicon) |
 	</TabItem>
 	<TabItem label="From source" icon="seti:lua">
-		Requires [Lute](https://lute.luau.org) **1.0.1-nightly.20261119 or newer**. Run pkgtool straight from a checkout:
+		You'll need [Lute](https://lute.luau.org) **1.0.1-nightly.20261119 or newer**. Run pkgtool straight from a checkout:
 
 		```sh
 		lute run path/to/package-tool/src <command> [options]
@@ -64,17 +64,19 @@ The easiest route to install pkgtool is with a **toolchain manager**, which down
 
 ## Install the package managers
 
-pkgtool **runs** the package managers; it doesn't replace them. Install the ones you publish to, and make sure each runs from your package's directory.
+pkgtool runs your package managers rather than replacing them, so install the ones you publish to as well. Make sure each one can be run from your package's directory.
 
-| Manager | Executable | How to install | Example with Rokit |
-| --- | --- | --- | --- |
-| Wally | `wally` | Toolchain manager: `UpliftGames/wally` | `rokit add UpliftGames/wally` |
-| pesde | `pesde` | Toolchain manager: `pesde-pkg/pesde` | `rokit add pesde-pkg/pesde` |
-| Ember | `embr` | Use the [official installer](https://emberpm.dev/docs/installation) <Badge text="IMPORTANT" variant="caution" size="small" /> | — |
-| Forest | `forest` or `forest-cli` | Toolchain manager: `Forest-Software-LLC/forest-cli` | `rokit add Forest-Software-LLC/forest-cli` |
+| Manager | Executable | Install with |
+| --- | --- | --- |
+| Wally | `wally` | `rokit add UpliftGames/wally` |
+| pesde | `pesde` | `rokit add pesde-pkg/pesde` |
+| Ember | `embr` | The [official installer](https://emberpm.dev/docs/installation) <Badge text="see below" variant="caution" size="small" /> |
+| Forest | `forest` or `forest-cli` | `rokit add Forest-Software-LLC/forest-cli` |
+
+Any toolchain manager works in place of Rokit. So does any other install method, as long as it puts the executables on your `PATH` under these names.
 
 <Aside type="caution" title="Don't install Ember through a toolchain manager">
 Toolchain managers install Ember as `ember`, which **doesn't work** as the CLI. Use the [installer from emberpm.dev](https://emberpm.dev/docs/installation) so that `embr` is on your `PATH`.
 </Aside>
 
-Once everything is installed, continue to the [Quick Start](../quick-start/).
+All set? Continue to the [Quick Start](../quick-start/).

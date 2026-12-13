@@ -36,26 +36,26 @@ import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 
 ## Why pkgtool?
 
-Every Luau package manager has its own manifest: `wally.toml`, `pesde.toml`, `ember.toml`, `forest.json`. Kept in sync by hand, they drift apart. With pkgtool you **edit one `.pkg.luau` file**, and the rest are generated when you publish.
+Every Luau package manager has its own manifest: `wally.toml`, `pesde.toml`, `ember.toml` and `forest.json`. Kept in sync by hand, they drift apart. With pkgtool, you **edit one `.pkg.luau` file** and the rest are generated for you.
 
 <CardGrid stagger>
 	<Card title="One source of truth" icon="document">
-		The `.pkg.luau` file is the **only manifest you maintain**. Each manager's file exists only while that manager runs.
+		The `.pkg.luau` is the **only manifest you maintain**. pkgtool generates each manager's file only when it's needed.
 	</Card>
 	<Card title="Four registries, one command" icon="rocket">
-		Publish to Wally, pesde, Ember and Forest in one run, or pick with `--only` and `--skip`.
+		Publish to Wally, pesde, Ember and Forest at once, or pick and choose with `--only` and `--skip`. Rehearse first with `--dry-run`.
 	</Card>
-	<Card title="Catch mistakes while editing" icon="approve-check-circle">
-		pkgtool provides type definitions to your LSP, allowing you to get **instant feedback** on what's wrong.
+	<Card title="Checked as you type" icon="approve-check-circle">
+		Your editor flags missing or invalid fields **as you write**, and pkgtool checks them again before anything runs.
 	</Card>
-	<Card title="Rehearse with dry runs" icon="magnifier">
-		`--dry-run` runs each manager's own dry run, so you see what would ship **before anything goes live**.
+	<Card title="Develop with any manager" icon="laptop">
+		`pkgtool install` writes one manager's manifest and installs your dependencies, so there's **no second copy to maintain**.
 	</Card>
 	<Card title="Your files stay safe" icon="padlock">
-		Already have a `wally.toml`? pkgtool backs it up and **restores it afterwards**, even on failure or <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+		Already have a `wally.toml`? pkgtool backs it up and **restores it afterwards**, even if a command fails or you press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
 	</Card>
 	<Card title="Custom aliases that ship" icon="puzzle">
-		Write `require("@signal")` instead of fragile Instance paths. pkgtool [rewrites these requires](/package-tool/manifest/managers/#rewriting-requires) when publishing, so **your users need no setup**.
+		Write `require("@signal")` instead of Instance paths. pkgtool [rewrites these requires](/package-tool/manifest/managers/#rewriting-requires) as it publishes, so **your users need no extra setup**.
 	</Card>
 </CardGrid>
 
@@ -72,17 +72,17 @@ Every Luau package manager has its own manifest: `wally.toml`, `pesde.toml`, `em
 	</li>
 	<li>
 		<strong>Publish</strong>
-		<span>Each manager runs its own publish command. pkgtool removes the generated files and prints a summary.</span>
+		<span>Each manager runs its own publish command, then pkgtool cleans up and prints a summary.</span>
 	</li>
 </ol>
 
 ## Where to next?
 
 <CardGrid>
-	<LinkCard title="Install pkgtool" description="Get pkgtool and the package managers it drives." href="/package-tool/getting-started/installation/" />
-	<LinkCard title="Quick Start" description="Go from an empty folder to a published package." href="/package-tool/getting-started/quick-start/" />
+	<LinkCard title="Install pkgtool" description="Get pkgtool and the package managers it runs." href="/package-tool/getting-started/installation/" />
+	<LinkCard title="Quick Start" description="Go from a Luau project to a published package." href="/package-tool/getting-started/quick-start/" />
 	<LinkCard title="The Manifest" description="Learn what goes into a .pkg.luau file." href="/package-tool/manifest/overview/" />
-	<LinkCard title="Commands" description="Reference for every pkgtool command and option." href="/package-tool/commands/" />
+	<LinkCard title="Commands" description="Reference for every command and option." href="/package-tool/commands/" />
 </CardGrid>
 
 <div class="av-disclosure">

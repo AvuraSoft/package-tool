@@ -12,23 +12,59 @@ import { Aside } from "@astrojs/starlight/components";
 pkgtool init [-f | --force] [--config <.luaurc | .config.luau>]
 ```
 
-Gets a project ready for pkgtool in one step:
+Gets a project ready for pkgtool in one command:
 
-1. **Writes a starter `default.pkg.luau`**, filling in what it can:
-   - **name**: `your-scope/<directory name>`, lowercased, with other characters replaced by `-`. *Replace `your-scope` with your own.*
-   - **license**: read from `LICENSE`, `LICENSE.md` or `LICENSE.txt`, if recognised.
-   - **Manager sections**: one commented-out example per manager, ready to uncomment.
-2. **Runs [`pkgtool setup`](../setup/)** to set up editor type checking.
+<ol class="av-flow">
+	<li>Write a starter <code>default.pkg.luau</code></li>
+	<li>Run <a href="../setup/"><code>pkgtool setup</code></a> for type checking</li>
+</ol>
 
-Recognised licenses are MIT, Apache-2.0, MPL-2.0, BSD-3-Clause, BSD-2-Clause, ISC and Unlicense. For anything else, set `license` yourself.
+The starter manifest fills in what it can work out from your project. For example, in a folder named `my-package` with an MIT `LICENSE`, it writes:
+
+```luau title="default.pkg.luau" {6,8} {"Uncomment one per manager":12-30}
+const defineConfig: typeof(require("@pkgtool/config")) = function(config)
+	return config
+end
+
+return defineConfig({
+	name = "your-scope/my-package",
+	version = "0.1.0",
+	license = "MIT",
+	description = "",
+	authors = {},
+	publish = true,
+
+	-- Add a section for each package manager to publish to, for example:
+	--[[
+	wally = {
+		realm = "shared",
+	},
+	pesde = {
+		target = { environment = "luau", lib = "src/init.luau" },
+		includes = { "src", "LICENSE" },
+	},
+	ember = {
+		target = { environment = "luau", main = "src/init.luau" },
+	},
+	forest = {
+		platform = "roblox",
+		root = "src/init.luau",
+		visibility = "public",
+	},
+	]]
+})
+```
+
+- **`name`** is `your-scope/` followed by the directory name, lowercased, with any other characters replaced by `-`. Replace `your-scope` with your own scope.
+- **`license`** is detected from `LICENSE`, `LICENSE.md` or `LICENSE.txt`. pkgtool recognises MIT, Apache-2.0, MPL-2.0, BSD-3-Clause, BSD-2-Clause, ISC and Unlicense; for any other license, set it yourself.
 
 ## Options
 
 | Option | Description |
 | --- | --- |
-| `-f`, `--force` | Overwrite an existing `default.pkg.luau`, and replace a `pkgtool` alias even if it points somewhere else. |
-| `--config <file>` | The Luau config to create when the project has none: `.luaurc` (the default) or `.config.luau`. See [`pkgtool setup`](../setup/). |
+| `-f`, `--force` | Overwrite an existing `default.pkg.luau`, and replace a `pkgtool` alias that points somewhere else. |
+| `--config <file>` | The Luau config to create when the project has none: `.luaurc` (default) or `.config.luau`. See [`pkgtool setup`](../setup/). |
 
-<Aside type="note">
-Without `--force`, an existing manifest is **left untouched**, so re-running `init` just to redo the type definitions is safe.
+<Aside type="tip">
+Without `--force`, an existing manifest is **left untouched**, so it's safe to re-run `init` just to redo the type checking setup.
 </Aside>

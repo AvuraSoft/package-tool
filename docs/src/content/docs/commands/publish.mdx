@@ -6,35 +6,54 @@ sidebar:
   order: 1
 ---
 
-import { Aside } from "@astrojs/starlight/components";
+import { Aside, Steps } from "@astrojs/starlight/components";
 
 ```sh
 pkgtool publish [manifests...] [options]
 ```
 
-Publishes the package to **every manager** defined in your `.pkg.luau` manifest. With no manifests given, it uses `default.pkg.luau` in the current working directory.
+Publishes to **every manager** that has a section in your manifest. If you don't name any manifests, it uses `default.pkg.luau`.
+
+```sh
+pkgtool publish                      # every manager in default.pkg.luau
+pkgtool publish --dry-run            # rehearse without publishing
+pkgtool publish --only wally,pesde   # just these two
+pkgtool publish a.pkg.luau b.pkg.luau --continue
+```
 
 ## Options
 
 | Option | Description |
 | --- | --- |
-| `-d`, `--dry-run` | Run each manager's dry run instead of publishing. See [Dry runs](#dry-runs). |
-| `-c`, `--continue` | Keep going after a failure. *By default, any failure stops the run.* |
-| `-o`, `--only <list>` | Publish only to these comma-separated managers, e.g. `--only wally,pesde`. |
-| `-s`, `--skip <list>` | Don't publish to these managers, e.g. `--skip forest`. |
-| `--restore-backups` | Restore manifest and source files left behind by an interrupted run, then exit. See [Existing manifest files](#existing-manifest-files). |
+| `-d`, `--dry-run` | Run each manager's [dry run](#dry-runs) instead of publishing. |
+| `-c`, `--continue` | Keep going after a failure. By default, the first failure stops the run. |
+| `-o`, `--only <list>` | Publish only to these comma-separated managers. |
+| `-s`, `--skip <list>` | Don't publish to these managers. |
+| `--restore-backups` | Restore files left behind by an interrupted run, then exit. See [Existing manifest files](#existing-manifest-files). |
 
-Manager names are `wally`, `pesde`, `ember` and `forest`. An unknown name is a usage error.
+`--only` and `--skip` take the manager names `wally`, `pesde`, `ember` and `forest`.
 
-## What happens on each run
+## What happens
 
-For every manifest, pkgtool:
+Each manifest is **validated** first. Errors stop that manifest; warnings, such as an unrecognised license, don't. Managers ruled out by `--only`, `--skip` or [`private`](../../manifest/overview/#base-fields) are skipped, and the rest are published one at a time:
 
-1. **Loads and validates it.** Errors block that manifest; warnings (e.g. an unrecognised license) are printed without interrupting.
-2. **Skips managers you've ruled out** with `--only` or `--skip`, or by marking a section [private](../../manifest/overview/#base-fields).
-3. **Publishes to each remaining manager in turn**: writes its manifest file next to your `.pkg.luau` (and, with [`rewriteRequires`](../../manifest/managers/#rewriting-requires), your source files with rewritten requires), runs its publish command, then removes or restores those files.
+<Steps>
 
-Finally, a summary lists each manager as *published*, *dry run*, *skipped* (with the reason) or *failed*.
+1. Write the manager's manifest file, plus any [rewritten sources](../../manifest/managers/#rewriting-requires)
+2. Run its publish command
+3. Remove those files and restore any originals
+
+</Steps>
+
+The run ends with a summary:
+
+```txt
+Summary:
+  default.pkg.luau -> Wally: published
+  default.pkg.luau -> pesde: published
+  default.pkg.luau -> Ember: published
+  default.pkg.luau -> Forest: skipped (excluded with --skip)
+```
 
 ## Dry runs
 
@@ -47,29 +66,31 @@ With `--dry-run`, each manager checks the package **without publishing it**:
 | Ember | `embr publish --dry-run` |
 | Forest | None. pkgtool prints the generated `forest.json` and the command it would run. |
 
-Files a dry run creates are cleaned up; files that were already there are left alone.
+A dry run cleans up the files it creates, and leaves alone any that were already there.
 
 ## Existing manifest files
 
-Already have a `wally.toml` (or another manager's file)? While pkgtool runs, it moves that file to a backup outside your project, then **puts it back afterwards**, even if a command fails or you press <kbd>Ctrl</kbd>+<kbd>C</kbd>. Source files replaced by [`rewriteRequires`](../../manifest/managers/#rewriting-requires) are backed up and restored the same way.
+Already have a `wally.toml`? pkgtool moves it to a backup outside your project while it runs, then **puts it back**, even if a command fails or you press <kbd>Ctrl</kbd>+<kbd>C</kbd>. Sources replaced by [`rewriteRequires`](../../manifest/managers/#rewriting-requires) are handled the same way.
 
 <Aside type="caution" title="If pkgtool is killed mid-run">
-If pkgtool is killed before restoring a file, the next `publish` **refuses to run** until you recover it:
+The next `publish` (or `install`) **refuses to run** until you recover the backups:
 
 ```sh
 pkgtool publish --restore-backups
 ```
 </Aside>
 
-## Output and prompts
-
-Each manager's output is printed once its command finishes, so **managers can't prompt you for input**. Log in before publishing; see [Authentication](../../guides/authentication/).
-
 ## Failures
 
-A manager fails when its command exits with an error code. Wally and pesde, however, **exit successfully even when the registry rejects a package** (e.g. that version is already published), so pkgtool also reads their output:
+A manager fails when its command exits with an error. Wally and pesde **exit successfully even when the registry rejects a package** (for example, because that version already exists), so pkgtool also checks their output:
 
-- **Wally:** an `Error: <status>` line counts as a failure.
-- **pesde:** an `error occurred publishing ...` line counts as a failure, in dry runs too.
+| Manager | Also treated as a failure |
+| --- | --- |
+| Wally | An `Error: <status>` line |
+| pesde | An `error occurred publishing ...` line, in dry runs too |
 
-After a failure, the remaining managers and manifests are skipped unless you pass `--continue`. If anything failed, pkgtool exits with code `1`.
+After a failure, pkgtool skips the remaining managers and manifests unless you pass `--continue`. Either way, it exits with code `1`.
+
+<Aside type="caution" title="Managers can't prompt you">
+pkgtool prints each manager's output once its command finishes, so a manager can't ask you for input. **Log in before publishing**; see [Authentication](../../guides/authentication/).
+</Aside>

@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside, CardGrid, FileTree, LinkCard, Steps } from "@astrojs/starlight/components";
 
-**Go from an existing Luau project to a published package in five steps.** You'll need pkgtool and your package managers [installed](../installation/) first.
+This guide takes an existing Luau project to a published package in five steps. Before you start, [install](../installation/) pkgtool and the package managers you publish to.
 
 <Steps>
 
@@ -17,10 +17,10 @@ import { Aside, CardGrid, FileTree, LinkCard, Steps } from "@astrojs/starlight/c
    pkgtool init
    ```
 
-   This writes a starter manifest, named after the directory and with the license read from `LICENSE` when pkgtool recognises it, and sets up editor type checking. Files in **bold** are created or updated:
+   This writes a [starter manifest](../../commands/init/) and sets up editor type checking. Files in **bold** are created or updated:
 
    <FileTree>
-   - **.luaurc** sets the `pkgtool` alias so `@pkgtool/config` finds the type definitions (or **.config.luau**, if your project uses one)
+   - **.luaurc** gets a `pkgtool` alias, so `@pkgtool/config` finds the type definitions (or **.config.luau**, if your project uses one)
    - **default.pkg.luau** your new manifest
    - LICENSE
    - src/
@@ -28,11 +28,11 @@ import { Aside, CardGrid, FileTree, LinkCard, Steps } from "@astrojs/starlight/c
      - …
    </FileTree>
 
-2. **Fill it in.** In `default.pkg.luau`, replace `your-scope` with your own scope, then **uncomment a section for each manager** you publish to. Your editor flags anything missing or invalid. See [the manifest](../../manifest/overview/) for every field.
+2. **Fill it in.** In `default.pkg.luau`, replace `your-scope` with your own scope, then **uncomment a section for each manager** you publish to. Your editor flags anything missing or invalid, and [the manifest reference](../../manifest/overview/) lists every field.
 
-3. **Log in.** pkgtool *can't answer prompts*, so log in with each manager first. See [Authentication](../../guides/authentication/), for both local and CI setups.
+3. **Log in** with each manager. Managers can't prompt you while pkgtool runs them, so do this up front. [Authentication](../../guides/authentication/) covers both local and CI setups.
 
-4. **Do a dry run.** Each manager runs its own dry run, so you see exactly what would be published:
+4. **Do a dry run.** Each manager runs its own dry run, so you can see exactly what would be published:
 
    ```sh
    pkgtool publish --dry-run
@@ -44,7 +44,7 @@ import { Aside, CardGrid, FileTree, LinkCard, Steps } from "@astrojs/starlight/c
    pkgtool publish
    ```
 
-   A summary shows which managers published, failed or were skipped.
+   A summary at the end shows which managers published, failed or were skipped.
 
 </Steps>
 
