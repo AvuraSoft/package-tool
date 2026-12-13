@@ -29,7 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
-- `pkgtool install [--with <manager>]` (alias `i`): writes one manager's manifest from the `.pkg.luau` (like `publish`), and runs its install command, intended for development and testing of a package. The file is kept and regenerated on every install. `--locked` maps to each manager's locked install (`--locked`, or `--frozen` for Forest; Wally has none), and arguments after `--` are passed on. A file that pkgtool didn't generate or that changed since it did, will only be replaced when `--force` is set. pkgtool warns when the generated manifest or a new install folder isn't in `.gitignore`.
+- `pkgtool install [--with <manager>]` (alias `i`): writes one manager's manifest from the `.pkg.luau`, as `publish` does, and runs its install command, for developing and testing a package. The file is kept and regenerated on every install. `--locked` maps to each manager's locked install (`--locked`, or `--frozen` for Forest; Wally has none), and arguments after `--` are passed on. A file that pkgtool didn't generate, or that changed since it did, is only replaced with `--force`. pkgtool warns when the generated manifest or a new install folder isn't in `.gitignore`.
 - `devManager` base field: the manager `pkgtool install` uses without `--with`.
 - `rewriteRequires` warnings for Roblox targets (Wally, and pesde or Ember with a `roblox` or `roblox_server` environment), now that Roblox reads `.config` ModuleScripts for require-by-string aliases: a `.config.luau` or `.config.lua` in the source folder whose aliases point outside the package (other than at a dependency's link), and alias requires left unchanged that no config shipped in the package defines.
 
