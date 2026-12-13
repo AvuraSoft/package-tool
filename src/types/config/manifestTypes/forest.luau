@@ -17,6 +17,9 @@ export type Visibility = "public" | "private"
 export type Dependency = string | { version: string, alias: string? }
 export type Dependencies = { [string]: Dependency }
 
+--- An extra dependency folder, e.g. `DevPackages`. Only the default folder is published.
+export type Mount = { dependencies: Dependencies? }
+
 -- stylua: ignore
 export type Manifest<DefinedManifest> = {
 	--- The publishing scope (a username or organization). Defaults to the scope of the base `name`.
@@ -63,6 +66,21 @@ export type Manifest<DefinedManifest> = {
 	read dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "forest.dependencies", Dependencies?>
 		| Dependencies?,
+
+	--- Extra dependency folders by path relative to `forest.json`, e.g. `ServerPackages`. (Roblox only)
+	read mounts:
+		| validateTypes.ValidateBasic<DefinedManifest, "forest.mounts", { [string]: Mount }?>
+		| { [string]: Mount }?,
+
+	--- `scope/name` to a version range forced onto transitive dependencies. Not published.
+	read overrides:
+		| validateTypes.ValidateBasic<DefinedManifest, "forest.overrides", { [string]: string }?>
+		| { [string]: string }?,
+
+	--- `scope/name` to a range of versions banned from resolution. Not published.
+	read excludes:
+		| validateTypes.ValidateBasic<DefinedManifest, "forest.excludes", { [string]: string }?>
+		| { [string]: string }?,
 
 	--- (pkgtool) Skip publishing to Forest. Overrides the base `publish`. Not written to `forest.json`.
 	read private:

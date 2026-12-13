@@ -7,6 +7,7 @@ license = "MIT"
 authors = ["Averlyst"]
 repository = "https://github.com/averis/my-lib"
 includes = ["src/**/*.luau", "LICENSE", "README.md"]
+workspace_members = ["packages/*"]
 
 [target]
 environment = "roblox"

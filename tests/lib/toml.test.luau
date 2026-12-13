@@ -65,6 +65,34 @@ test.suite("toml.serialize", function(suite)
 		assert.eq(text, '[target]\nenvironment = "luau"\n\n[target.scripts]\nbuild = "build.luau"\n')
 	end)
 
+	suite:case("writes arrays of tables as [[section]] headers, ordered by the array's path", function(assert)
+		const text = toml.serialize({
+			target = {
+				{ main = "a", environment = "roblox" },
+				{},
+				{ environment = "lune", requires = { lune = "^1" } },
+			},
+			rules = { { "nested" } },
+		}, { keyOrder = { target = { "environment", "main" } } })
+		assert.eq(
+			text,
+			'rules = [["nested"]]\n\n'
+				.. "[[target]]\n"
+				.. 'environment = "roblox"\n'
+				.. 'main = "a"\n\n'
+				.. "[[target]]\n\n"
+				.. "[[target]]\n"
+				.. 'environment = "lune"\n'
+				.. 'requires = { lune = "^1" }\n'
+		)
+		assert.eq(#(toml.deserialize(text).target :: { any }), 3)
+	end)
+
+	suite:case("writes arrays of tables inline below sectionDepth", function(assert)
+		const text = toml.serialize({ highlight = { rules = { { type = "keyword" } } } })
+		assert.eq(text, '[highlight]\nrules = [{ type = "keyword" }]\n')
+	end)
+
 	suite:case("omits empty sections and documents", function(assert)
 		assert.eq(toml.serialize({}), "")
 		assert.eq(toml.serialize({ dependencies = {}, name = "x" }), 'dependencies = []\nname = "x"\n')

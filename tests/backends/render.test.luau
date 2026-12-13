@@ -87,6 +87,10 @@ test.suite("golden manifests", function(suite)
 			const golden = fs.readFileToString(`tests/golden/{backend.manifestFile}`)
 			assert.eq(backend.render(r, CONTEXT), golden, `{backend.manifestFile} differs from its golden file`)
 		end
+
+		const full = resolve.resolve(loader.load("tests/fixtures/validEmber.pkg.luau") :: any)
+		const golden = fs.readFileToString("tests/golden/ember-full.toml")
+		assert.eq(backends.get("ember").render(full[1], { sourceFile = "validEmber.pkg.luau" }), golden)
 	end)
 
 	suite:case("parse back", function(assert)
@@ -194,6 +198,19 @@ test.suite("wally render", function(suite)
 		toml.deserialize(text)
 	end)
 
+	suite:case("writes place with Wally's key names", function(assert)
+		const parsed = toml.deserialize(renderOne("wally", {
+			place = {
+				shared_packages = "game.ReplicatedStorage.Packages",
+				server_packages = "game.ServerStorage.Packages",
+			},
+		})) :: any
+		assert.eq(parsed.place, {
+			["shared-packages"] = "game.ReplicatedStorage.Packages",
+			["server-packages"] = "game.ServerStorage.Packages",
+		})
+	end)
+
 	suite:case("renames dependency tables", function(assert)
 		const parsed = toml.deserialize(renderOne("wally", {
 			server_dependencies = { A = "a/a@1.0.0" },
@@ -242,5 +259,61 @@ test.suite("ember render", function(suite)
 		})) :: any
 		assert.eq(parsed.targets, nil)
 		assert.eq(parsed.package.targets, nil)
+	end)
+
+	suite:case("excludes the source manifest from every target of a list", function(assert)
+		const parsed = toml.deserialize(renderOne("ember", {
+			target = { { environment = "roblox", excludes = { "tests" } }, { environment = "lute" } },
+		})) :: any
+		assert.eq(parsed.target, {
+			{ environment = "roblox", excludes = { "tests", "validAll.pkg.luau" } },
+			{ environment = "lute", excludes = { "validAll.pkg.luau" } },
+		})
+	end)
+
+	suite:case("writes Ember's key names", function(assert)
+		const parsed = toml.deserialize(renderOne("ember", {
+			target = { environment = "lute" },
+			dev_dependencies = { a = { name = "x/a", version = "^1", default_features = false } },
+			peer_dependencies = { b = { workspace = "x/b" } },
+			overrides = { ["a.c"] = { name = "x/c", version = "^2", default_features = true }, ["a.d"] = "b" },
+			workspace = { dependencies = { e = { name = "x/e", version = "^3", default_features = false } } },
+			feature_files = { extra = { entry = "src/extra.luau", files = { "src/extra" } } },
+			features = { extra = {} },
+			studio = { file = "game.rbxl", sync_dir = "sync", roblox_packages = "ReplicatedStorage.Packages" },
+			config = { server_packages_out = "packages/srv", definition_files = false, aliases = true },
+		})) :: any
+		assert.eq(parsed["dev-dependencies"], { a = { name = "x/a", version = "^1", ["default-features"] = false } })
+		assert.eq(parsed["peer-dependencies"], { b = { workspace = "x/b" } })
+		assert.eq(
+			parsed.overrides,
+			{ ["a.c"] = { name = "x/c", version = "^2", ["default-features"] = true }, ["a.d"] = "b" }
+		)
+		assert.eq(parsed.workspace.dependencies.e["default-features"], false)
+		assert.eq(parsed["feature-files"], { extra = { entry = "src/extra.luau", files = { "src/extra" } } })
+		assert.eq(parsed.features, { extra = {} })
+		assert.eq(
+			parsed.studio,
+			{ file = "game.rbxl", ["sync-dir"] = "sync", ["roblox-packages"] = "ReplicatedStorage.Packages" }
+		)
+		assert.eq(
+			parsed.config,
+			{ ["server-packages-out"] = "packages/srv", ["definition-files"] = false, aliases = true }
+		)
+	end)
+end)
+
+test.suite("forest render", function(suite)
+	suite:case("writes mounts, overrides and excludes, ordering mount dependencies", function(assert)
+		const text = renderOne("forest", {
+			platform = "roblox",
+			mounts = { ["Server/Packages"] = { dependencies = { ["a/b"] = { alias = "b2", version = "^1" } } } },
+			overrides = { ["a/c"] = "^2" },
+			excludes = { ["a/d"] = "=1.0.0" },
+		})
+		assert.strContains(text, '"a/b": {\n          "version": "^1",\n          "alias": "b2"')
+		const parsed = plain(json.deserialize(text))
+		assert.eq(parsed.overrides, { ["a/c"] = "^2" })
+		assert.eq(parsed.excludes, { ["a/d"] = "=1.0.0" })
 	end)
 end)

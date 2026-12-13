@@ -197,6 +197,25 @@ export type ValidateVersion<Manifest, Property = "version", Optional = false> = 
 >
 
 --[[
+	Returns `ty` without `nil`. A property written in a table literal is never nil, but contextual typing can still give
+	it an optional type (e.g. `name: string?` from an editor shape), which must not fail a required property.
+]]
+type function present(ty: type): type
+	if ty.tag ~= "union" then
+		return ty
+	end
+
+	const kept: { type } = {}
+	for _, component in ty:components() do
+		if component.tag ~= "nil" then
+			table.insert(kept, component)
+		end
+	end
+
+	return if #kept == 1 then kept[1] else types.unionof(table.unpack(kept))
+end
+
+--[[
 	Structural check of `input` against `shape`, appending messages for every mismatch to `errors`.
 
 	Unlike `issubtypeof`, a table missing an optional property is accepted (the property reads as `nil`), unknown
@@ -250,6 +269,43 @@ type function checkShape(path: string, input: type, shape: type, errors: { strin
 			return checkShape(path, input, tableComponents[1], errors)
 		end
 
+		-- So does a single candidate of the input's shape, a record or an array (e.g. `Target | { Target }`)
+		if inputTag == "table" then
+			const inputIsRecord = next(input:properties()) ~= nil
+			local sameShape: type? = nil
+			local count = 0
+			for _, component in tableComponents do
+				if (next(component:properties()) ~= nil) == inputIsRecord then
+					sameShape = component
+					count += 1
+				end
+			end
+
+			if count == 1 then
+				return checkShape(path, input, sameShape :: type, errors)
+			end
+
+			-- Several forms (e.g. dependency specifiers): report the mismatch, then the errors of the closest form
+			local closest: { string }? = nil
+			for _, component in tableComponents do
+				if (next(component:properties()) ~= nil) ~= inputIsRecord then
+					continue
+				end
+
+				const componentErrors: { string } = {}
+				checkShape(path, input, component, componentErrors)
+				if closest == nil or #componentErrors < #closest then
+					closest = componentErrors
+				end
+			end
+
+			mismatch()
+			for _, message in closest or {} do
+				table.insert(errors, `  closest match: {message}`)
+			end
+			return false
+		end
+
 		return mismatch()
 	end
 
@@ -260,7 +316,8 @@ type function checkShape(path: string, input: type, shape: type, errors: { strin
 		-- Declared properties, missing ones read as nil
 		for key, rw in shape:properties() do
 			const expected = (rw.read or rw.write) :: type
-			const actual = input:readproperty(key) or types.singleton(nil)
+			const property = input:readproperty(key)
+			const actual = if property then present(property) else types.singleton(nil)
 			if not checkShape(`{path}.{key:value()}`, actual, expected, errors) then
 				ok = false
 			end
@@ -279,7 +336,7 @@ type function checkShape(path: string, input: type, shape: type, errors: { strin
 			elseif not key:issubtypeof(shapeIndexer.index) then
 				table.insert(errors, `Property "{keyName}" key expected to be '{shapeIndexer.index}'`)
 				ok = false
-			elseif not checkShape(keyName, (rw.read or rw.write) :: type, shapeIndexer.result, errors) then
+			elseif not checkShape(keyName, present((rw.read or rw.write) :: type), shapeIndexer.result, errors) then
 				ok = false
 			end
 		end

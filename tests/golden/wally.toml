@@ -12,5 +12,11 @@ repository = "https://github.com/averis/my-lib"
 include = ["src", "src/*", "LICENSE", "wally.toml"]
 exclude = ["*", "validAll.pkg.luau", "pesde.toml", "pesde.lock", "ember.toml", "ember.lock", "forest.json", "forest-lock.json"]
 
+[place]
+shared-packages = "game.ReplicatedStorage.Packages"
+
 [dependencies]
 Promise = "evaera/promise@4.0.0"
+
+[dev-dependencies]
+TestEZ = "roblox/testez@0.4.1"

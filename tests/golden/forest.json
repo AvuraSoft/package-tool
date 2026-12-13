@@ -13,5 +13,19 @@
       "version": "^3.1.0",
       "alias": "promise3"
     }
+  },
+  "mounts": {
+    "DevPackages": {
+      "dependencies": {
+        "forest/testez": "^0.4.1"
+      }
+    },
+    "ServerPackages": {}
+  },
+  "overrides": {
+    "forest/signal": "^2.1.0"
+  },
+  "excludes": {
+    "user1/promise": "=3.2.0"
   }
 }

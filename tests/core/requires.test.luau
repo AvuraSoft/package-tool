@@ -109,6 +109,61 @@ test.suite("requires.layout", function(suite)
 		})
 	end)
 
+	suite:case("uses Ember's install folder for each environment, and config overrides", function(assert)
+		const function links(m: { [string]: any }): { [string]: string }
+			const out = {}
+			for key, link in layoutOf(resolved("ember", m)).links do
+				out[key] = link.path
+			end
+			return out
+		end
+
+		const dependencies = {
+			a = { name = "x/a", version = "^1", target = "roblox_server" },
+			b = { name = "x/b", version = "^1", target = "portable" },
+			c = { name = "x/c", version = "^1" },
+		}
+		assert.eq(links({ target = { environment = "roblox", main = "src/init.luau" }, dependencies = dependencies }), {
+			a = "packages/server/a",
+			b = "packages/luau/b",
+			c = "packages/roblox/c",
+		})
+		assert.eq(
+			links({
+				target = { environment = "roblox", main = "src/init.luau" },
+				dependencies = dependencies,
+				config = { roblox_packages_out = "./Packages/", server_packages_out = "ServerPackages" },
+			}),
+			{ a = "ServerPackages/a", b = "packages/luau/b", c = "Packages/c" }
+		)
+		assert.eq(
+			links({
+				target = { environment = "luau", language = "luwu", main = "src/init.luau" },
+				dependencies = { c = dependencies.c },
+			}),
+			{ c = "packages/luwu/c" }
+		)
+	end)
+
+	suite:case("uses the first Ember target of a list, and links peer dependencies", function(assert)
+		const r = resolved("ember", {
+			target = {
+				{ environment = "lute", main = "lib/init.luau" },
+				{ environment = "roblox", main = "src/init.luau" },
+			},
+			peer_dependencies = { react = { name = "jsdotlua/react", version = "^17" } },
+			dev_dependencies = { testkit = { name = "avurasoft/testkit", version = "^1" } },
+		})
+		assert.eq(
+			layoutOf(r),
+			{ sourceRoot = "lib", links = { react = { name = "react", path = "packages/lute/react" } } }
+		)
+
+		const l, err = requires.layout(resolved("ember", { target = { { environment = "lute" } } }))
+		assert.eq(l, nil)
+		assert.strContains(err :: string, "needs ember.target[1].main")
+	end)
+
 	suite:case("puts Wally links beside the project tree's folder, keyed case-insensitively", function(assert)
 		assert.eq(
 			layoutOf(wally(), "src"),

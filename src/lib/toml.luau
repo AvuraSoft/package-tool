@@ -60,7 +60,8 @@ export type SerializeOptions = {
 	--- Key order per table path, see `src/lib/keyOrder.luau`, e.g. `{ package = { "name", "version" } }`
 	keyOrder: keyOrder.KeyOrder?,
 	--- How many levels of tables become `[section]` headers; deeper tables are written inline (`{ a = 1 }`).
-	--- Defaults to 1: tables directly under the root are sections, everything below them is inline
+	--- Defaults to 1: tables directly under the root are sections, everything below them is inline. Arrays of
+	--- tables at those levels become `[[section]]` headers, each element ordered by the array's path
 	sectionDepth: number?,
 }
 
@@ -126,6 +127,25 @@ const function isArray(value: { [any]: any }): boolean
 	return count == #value
 end
 
+--[[
+	Returns whether `value` is a non-empty array whose elements are all non-array tables, written as a TOML array of
+	tables (a double-bracketed header per element) when it is shallow enough.
+]]
+const function isArrayOfTables(value: unknown): boolean
+	if type(value) ~= "table" or next(value) == nil or not isArray(value :: { [any]: any }) then
+		return false
+	end
+
+	-- An empty element is an empty table here, not an empty array
+	for _, element in value :: { any } do
+		if type(element) ~= "table" or (next(element) ~= nil and isArray(element)) then
+			return false
+		end
+	end
+
+	return true
+end
+
 const function orderedKeys(map: { [any]: any }, path: string, options: SerializeOptions): { string }
 	return keyOrder.orderedKeys(map, path, options.keyOrder, "toml")
 end
@@ -161,7 +181,11 @@ const function serializeInline(value: unknown, path: string, options: SerializeO
 end
 
 --[[
-	Appends `map`'s values to `lines`, then its section-level tables, each under its own `[header]`.
+	Appends `map`'s values to `lines`, then its section-level tables, each under its own `[header]`, and arrays of
+	tables, with a double-bracketed header per element.
+
+	@param arrayElement Whether `map` is an element of an array of tables, whose header is written even when it has
+	no values (leaving it out would drop the element).
 ]]
 const function serializeSection(
 	map: { [any]: any },
@@ -169,7 +193,8 @@ const function serializeSection(
 	header: string,
 	depth: number,
 	options: SerializeOptions,
-	lines: { string }
+	lines: { string },
+	arrayElement: boolean?
 ): ()
 	const sectionDepth = options.sectionDepth or 1
 	const subsections: { string } = {}
@@ -177,24 +202,32 @@ const function serializeSection(
 
 	for _, key in orderedKeys(map, path, options) do
 		const value = map[key]
-		if depth < sectionDepth and type(value) == "table" and not isArray(value) then
+		if depth < sectionDepth and type(value) == "table" and (not isArray(value) or isArrayOfTables(value)) then
 			table.insert(subsections, key)
 		else
 			table.insert(values, `{serializeKey(key)} = {serializeInline(value, joinPath(path, key), options)}`)
 		end
 	end
 
-	if header ~= "" and #values > 0 then
+	if header ~= "" and (#values > 0 or arrayElement) then
 		if #lines > 0 then
 			table.insert(lines, "")
 		end
-		table.insert(lines, `[{header}]`)
+		table.insert(lines, if arrayElement then `[[{header}]]` else `[{header}]`)
 	end
 	table.move(values, 1, #values, #lines + 1, lines)
 
 	for _, key in subsections do
 		const childHeader = if header == "" then serializeKey(key) else `{header}.{serializeKey(key)}`
-		serializeSection(map[key], joinPath(path, key), childHeader, depth + 1, options, lines)
+		const childPath = joinPath(path, key)
+		const child = map[key]
+		if isArray(child) then
+			for _, element in child do
+				serializeSection(element, childPath, childHeader, depth + 1, options, lines, true)
+			end
+		else
+			serializeSection(child, childPath, childHeader, depth + 1, options, lines)
+		end
 	end
 end
 

@@ -7,6 +7,8 @@
 	* `forest publish` needs a stored `forest login` and refuses to run while `FOREST_TOKEN` is set (API tokens are
 	  read-only), which `preflight` checks before anything is staged.
 	* The tool is found as `forest` (Forest's installer) or `forest-cli` (Rokit's default alias).
+	* `mounts`, `overrides` and `excludes` only affect installs in this project (Forest publishes only the default
+	  mount), but are written as given.
 ]]
 
 const Types = require("./types")
@@ -26,17 +28,33 @@ const FIELDS = table.freeze({
 	"packagesDir",
 	"visibility",
 	"dependencies",
+	"mounts",
+	"overrides",
+	"excludes",
 })
+
+const DEPENDENCY_ORDER = { "version", "alias" }
 
 const KEY_ORDER = table.freeze({
 	[""] = FIELDS,
-	["dependencies.*"] = { "version", "alias" },
+	["dependencies.*"] = DEPENDENCY_ORDER,
 } :: { [string]: { string } })
 
 -- Functions --
 
 const function render(resolved: Types.Resolved, _context: Types.RenderContext): string
-	return orderedJson.serialize(resolved.manifest, KEY_ORDER)
+	const m = resolved.manifest
+
+	-- Each mount's dependencies are ordered like the top-level ones (mount paths have no '.')
+	local keyOrder = KEY_ORDER
+	if m.mounts then
+		keyOrder = table.clone(KEY_ORDER)
+		for path in m.mounts do
+			keyOrder[`mounts.{path}.dependencies.*`] = DEPENDENCY_ORDER
+		end
+	end
+
+	return orderedJson.serialize(m, keyOrder)
 end
 
 const function publishArgs(_resolved: Types.Resolved, _env: Types.Env): { string }

@@ -32,17 +32,29 @@ export type Specifier =
 	| { repo: string, rev: string, path: string? }
 	-- Workspace member
 	| { workspace: string, version: string }
+	-- Local path (not allowed in published packages)
+	| { path: string }
 
 export type Dependencies = { [string]: Specifier }
 
---- A replacement specifier, or the alias of a dependency whose specifier to use
-export type Override = string | Specifier
-
---- Comma-separated dependency paths (aliases joined by '>', e.g. "foo>bar,baz>bar") to their override
-export type Overrides = { [string]: Override }
-
---- Package name (e.g. "acme/foo") to "<version> <target>" (e.g. "1.0.0 luau") to a patch file
-export type Patches = { [string]: { [string]: string } }
+--[[
+	Editor shape: every specifier form as one record. Dependency fields are typed `Validate<..., Dependencies> |
+	DependenciesShape`: the validator checks against the precise union above, while the shape only guides inference
+	and autocomplete. A union of record forms in the shape would be walked for every dependency, which makes a full
+	manifest too complex to type check.
+]]
+type SpecifierShape = {
+	name: string?,
+	wally: string?,
+	repo: string?,
+	rev: string?,
+	path: string?,
+	workspace: string?,
+	version: string?,
+	index: string?,
+	target: string?,
+}
+type DependenciesShape = { [string]: SpecifierShape }
 
 -- stylua: ignore
 export type Manifest<DefinedManifest> = {
@@ -102,6 +114,11 @@ export type Manifest<DefinedManifest> = {
 	--- Globs of files to publish. Unmatched files are not published.
 	read includes: validateTypes.ValidateBasic<DefinedManifest, "pesde.includes", { string }?> | { string }?,
 
+	--- Globs of the workspace's member packages.
+	read workspace_members:
+		| validateTypes.ValidateBasic<DefinedManifest, "pesde.workspace_members", { string }?>
+		| { string }?,
+
 	--- The package's target environment and entry points.
 	read target: validateTypes.ValidateRequired<DefinedManifest, "pesde.target", Target> | Target,
 
@@ -132,21 +149,25 @@ export type Manifest<DefinedManifest> = {
 
 	read dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.dependencies", Dependencies?>
-		| Dependencies?,
+		| DependenciesShape?,
 
 	read dev_dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.dev_dependencies", Dependencies?>
-		| Dependencies?,
+		| DependenciesShape?,
 
 	read peer_dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.peer_dependencies", Dependencies?>
-		| Dependencies?,
+		| DependenciesShape?,
 
-	--- Replaces dependencies of dependencies, e.g. `["foo>bar"] = { name = "acme/bar", version = "2.0.0" }`.
-	read overrides: validateTypes.ValidateBasic<DefinedManifest, "pesde.overrides", Overrides?> | Overrides?,
+	--- Replaces dependencies of dependencies: comma-separated dependency paths (aliases joined by '>') to a specifier,
+	--- or the alias of a dependency whose specifier to use, e.g. `["foo>bar"] = { name = "acme/bar", version = "2.0.0" }`.
+	--- (Checked when publishing, not in the editor.)
+	read overrides: any,
 
-	--- Patch files applied to dependencies, generated with `pesde patch`.
-	read patches: validateTypes.ValidateBasic<DefinedManifest, "pesde.patches", Patches?> | Patches?,
+	--- Patch files applied to dependencies, generated with `pesde patch`: package name to `"<version> <target>"` to a
+	--- patch file, e.g. `["acme/foo"] = { ["1.0.0 luau"] = "patches/acme+foo-1.0.0+luau.patch" }`.
+	--- (Checked when publishing, not in the editor.)
+	read patches: any,
 
 	--- (pkgtool) The index to publish to, passed as `pesde publish --index`. Defaults to `default`.
 	read index: validateTypes.ValidateBasic<DefinedManifest, "pesde.index", string?> | validateTypes.LiteralString?,

@@ -22,12 +22,15 @@ return defineConfig({
 		include = { "src", "src/*", "LICENSE" },
 		exclude = { "*" },
 		private = false,
+		place = { shared_packages = "game.ReplicatedStorage.Packages" },
 		dependencies = { Promise = "evaera/promise@4.0.0" },
+		dev_dependencies = { TestEZ = "roblox/testez@0.4.1" },
 	},
 
 	pesde = {
 		target = { environment = "roblox", lib = "src/init.luau", build_files = { "src" } },
 		includes = { "src/**/*.luau", "LICENSE", "README.md" },
+		workspace_members = { "packages/*" },
 		wally_indices = { default = "https://github.com/UpliftGames/wally-index" },
 		dependencies = {
 			promise = { wally = "evaera/promise", version = "^4.0.0" },
@@ -45,12 +48,14 @@ return defineConfig({
 	},
 
 	ember = {
+		homepage = "https://averis.dev/my-lib",
 		target = { environment = "roblox", main = "src/init.luau", includes = { "src", "LICENSE" } },
 		indices = { wally = "https://github.com/UpliftGames/wally-index" },
 		dependencies = {
 			Promise = { name = "evaera/promise", version = "^4.0.0", index = "wally" },
 			Traits = { workspace = "chief/traits", version = "^" },
 		},
+		dev_dependencies = { Ui = { git = "https://github.com/acme/ui", tag = "v1.2.0" } },
 		targets = { "roblox" },
 	},
 
@@ -62,5 +67,8 @@ return defineConfig({
 			["forest/signal"] = "^2.0.1",
 			["user1/promise"] = { version = "^3.1.0", alias = "promise3" },
 		},
+		mounts = { DevPackages = { dependencies = { ["forest/testez"] = "^0.4.1" } }, ServerPackages = {} },
+		overrides = { ["forest/signal"] = "^2.1.0" },
+		excludes = { ["user1/promise"] = "=3.2.0" },
 	},
 })

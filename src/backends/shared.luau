@@ -22,6 +22,19 @@ const function pick(source: { [string]: any }, fields: { string }): { [string]: 
 end
 
 --[[
+	Returns a shallow copy of `t` with the keys listed in `names` renamed, e.g. `{ dev_dependencies =
+	"dev-dependencies" }`. Other keys are kept.
+]]
+const function renameKeys(t: { [string]: any }, names: { [string]: string }): { [string]: any }
+	const out: { [string]: any } = {}
+	for key, value in t do
+		out[names[key] or key] = value
+	end
+
+	return out
+end
+
+--[[
 	Returns a shallow copy of `t` (or a new table) with `key` set to `default` when it is nil.
 ]]
 const function withDefault(t: { [string]: any }?, key: string, default: any): { [string]: any }
@@ -96,6 +109,7 @@ return table.freeze({
 	stripAnsi = stripAnsi,
 	findLine = findLine,
 	pick = pick,
+	renameKeys = renameKeys,
 	withDefault = withDefault,
 	appendUnique = appendUnique,
 	pruneEmpty = pruneEmpty,

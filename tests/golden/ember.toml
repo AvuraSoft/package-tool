@@ -6,6 +6,7 @@ version = "1.2.0-rc.1"
 description = "A test package"
 authors = ["Averlyst"]
 repository = "https://github.com/averis/my-lib"
+homepage = "https://averis.dev/my-lib"
 license = "MIT"
 
 [target]
@@ -20,3 +21,6 @@ wally = "https://github.com/UpliftGames/wally-index"
 [dependencies]
 Promise = { name = "evaera/promise", version = "^4.0.0", index = "wally" }
 Traits = { workspace = "chief/traits", version = "^" }
+
+[dev-dependencies]
+Ui = { git = "https://github.com/acme/ui", tag = "v1.2.0" }

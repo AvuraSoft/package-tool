@@ -18,7 +18,7 @@
 ]]
 
 -- Types --
-export type Kind = "any" | "string" | "boolean" | "number" | "enum" | "array" | "map" | "record" | "union"
+export type Kind = "any" | "string" | "boolean" | "number" | "literal" | "enum" | "array" | "map" | "record" | "union"
 
 export type Schema = {
 	kind: Kind,
@@ -34,13 +34,26 @@ export type Schema = {
 	--- Extra check returning an error message (without the property prefix), or nil when valid
 	check: ((value: string) -> string?)?,
 
+	-- number
+	integer: boolean?,
+	min: number?,
+
+	-- literal
+	value: any,
+
 	-- enum
 	values: { string }?,
 
-	-- array / map element, map key pattern
+	-- array length
+	minItems: number?,
+	maxItems: number?,
+
+	-- array / map element, map key pattern and check
 	of: Schema?,
 	keyPattern: string?,
 	keyPatternName: string?,
+	--- Extra check of a map key returning an error message (without the property prefix), or nil when valid
+	keyCheck: ((key: string) -> string?)?,
 
 	-- record
 	fields: { [string]: Schema }?,
@@ -54,6 +67,24 @@ export type StringOptions = {
 	patternName: string?,
 	maxLength: number?,
 	check: ((value: string) -> string?)?,
+}
+
+export type NumberOptions = {
+	--- Whether the number must be whole
+	integer: boolean?,
+	--- The smallest value accepted
+	min: number?,
+}
+
+export type ArrayOptions = {
+	minItems: number?,
+	maxItems: number?,
+}
+
+export type MapOptions = {
+	keyPattern: string?,
+	keyPatternName: string?,
+	keyCheck: ((key: string) -> string?)?,
 }
 
 -- Helpers --
@@ -105,20 +136,36 @@ const function boolean_(): Schema
 	return { kind = "boolean" }
 end
 
-const function number_(): Schema
-	return { kind = "number" }
+const function number_(options: NumberOptions?): Schema
+	const opts: NumberOptions = options or {}
+	return { kind = "number", integer = opts.integer, min = opts.min }
+end
+
+--[[
+	Accepts exactly `value`, e.g. `schema.literal(true)`.
+]]
+const function literal(value: string | number | boolean): Schema
+	return { kind = "literal", value = value }
 end
 
 const function enum(values: { string }): Schema
 	return { kind = "enum", values = values }
 end
 
-const function array(of: Schema): Schema
-	return { kind = "array", of = of }
+const function array(of: Schema, options: ArrayOptions?): Schema
+	const opts: ArrayOptions = options or {}
+	return { kind = "array", of = of, minItems = opts.minItems, maxItems = opts.maxItems }
 end
 
-const function map(of: Schema, keyPattern: string?, keyPatternName: string?): Schema
-	return { kind = "map", of = of, keyPattern = keyPattern, keyPatternName = keyPatternName }
+const function map(of: Schema, options: MapOptions?): Schema
+	const opts: MapOptions = options or {}
+	return {
+		kind = "map",
+		of = of,
+		keyPattern = opts.keyPattern,
+		keyPatternName = opts.keyPatternName,
+		keyCheck = opts.keyCheck,
+	}
 end
 
 const function record(fields: { [string]: Schema }, name: string?): Schema
@@ -151,12 +198,16 @@ describe = function(s: Schema): string
 	end
 
 	const kind = s.kind
-	if kind == "enum" then
+	if kind == "literal" then
+		return formatValue(s.value)
+	elseif kind == "enum" then
 		const quoted = {}
 		for i, value in s.values :: { string } do
 			quoted[i] = `"{value}"`
 		end
 		return table.concat(quoted, " | ")
+	elseif kind == "number" and s.integer then
+		return "integer"
 	elseif kind == "array" then
 		return `\{ {describe(s.of :: Schema)} }`
 	elseif kind == "map" then
@@ -205,6 +256,20 @@ const function checkString(path: string, value: string, s: Schema, errors: { str
 	return true
 end
 
+const function checkNumber(path: string, value: number, s: Schema, errors: { string }): boolean
+	if s.integer and value // 1 ~= value then
+		table.insert(errors, `Property "{path}" expected to be an integer, got {value}`)
+		return false
+	end
+
+	if s.min and value < s.min then
+		table.insert(errors, `Property "{path}" must be at least {s.min}, got {value}`)
+		return false
+	end
+
+	return true
+end
+
 const function checkArray(path: string, value: { [any]: any }, s: Schema, errors: { string }): boolean
 	local ok = true
 	const length = #value
@@ -213,6 +278,16 @@ const function checkArray(path: string, value: { [any]: any }, s: Schema, errors
 			table.insert(errors, `Property "{path}" expected to be an array, got key {formatValue(key)}`)
 			return false
 		end
+	end
+
+	if s.minItems and length < s.minItems then
+		table.insert(errors, `Property "{path}" must have at least {s.minItems} item(s), got {length}`)
+		return false
+	end
+
+	if s.maxItems and length > s.maxItems then
+		table.insert(errors, `Property "{path}" must have at most {s.maxItems} item(s), got {length}`)
+		return false
 	end
 
 	for i = 1, length do
@@ -238,6 +313,13 @@ const function checkMap(path: string, value: { [any]: any }, s: Schema, errors: 
 				errors,
 				`Property "{path}" key expected to match pattern {s.keyPatternName or s.keyPattern}, got "{key}"`
 			)
+			ok = false
+			continue
+		end
+
+		const keyMessage = if s.keyCheck then s.keyCheck(key) else nil
+		if keyMessage then
+			table.insert(errors, `Property "{path}" key "{key}" {keyMessage}`)
 			ok = false
 			continue
 		end
@@ -272,10 +354,32 @@ const function checkRecord(path: string, value: { [any]: any }, s: Schema, error
 end
 
 --[[
+	Whether `value` is a non-empty table whose keys are exactly 1..n.
+]]
+const function looksLikeArray(value: { [any]: any }): boolean
+	const length = #value
+	if length == 0 then
+		return false
+	end
+
+	local count = 0
+	for _ in value do
+		count += 1
+	end
+
+	return count == length
+end
+
+--[[
 	Accepts `value` if any option matches. Otherwise reports one mismatch, followed by the errors of the table option
-	that came closest.
+	of the same shape (an array, or a record) that came closest.
 ]]
 const function checkUnion(path: string, value: unknown, s: Schema, errors: { string }): boolean
+	const tableKind = if type(value) ~= "table"
+		then nil
+		elseif looksLikeArray(value :: { [any]: any }) then "array"
+		else "record"
+
 	local closest: { string }? = nil
 	for _, option in s.options :: { Schema } do
 		const optionErrors: { string } = {}
@@ -284,7 +388,7 @@ const function checkUnion(path: string, value: unknown, s: Schema, errors: { str
 		end
 
 		-- Remember the table form that came closest, its errors explain the mismatch best
-		if type(value) == "table" and option.kind == "record" then
+		if option.kind == tableKind then
 			if closest == nil or #optionErrors < #closest then
 				closest = optionErrors
 			end
@@ -319,10 +423,14 @@ check = function(path: string, value: unknown, s: Schema, errors: { string }): b
 	const kind = s.kind
 	if kind == "any" then
 		return true
+	elseif kind == "literal" then
+		return if value == s.value then true else mismatch(path, value, s, errors)
 	elseif kind == "string" then
 		return if type(value) == "string" then checkString(path, value, s, errors) else mismatch(path, value, s, errors)
-	elseif kind == "boolean" or kind == "number" then
+	elseif kind == "boolean" then
 		return if type(value) == kind then true else mismatch(path, value, s, errors)
+	elseif kind == "number" then
+		return if type(value) == "number" then checkNumber(path, value, s, errors) else mismatch(path, value, s, errors)
 	elseif kind == "enum" then
 		const valid = type(value) == "string" and table.find(s.values :: { string }, value) ~= nil
 		return if valid then true else mismatch(path, value, s, errors)
@@ -350,6 +458,7 @@ return table.freeze({
 	string = string_,
 	boolean = boolean_,
 	number = number_,
+	literal = literal,
 	enum = enum,
 	array = array,
 	map = map,

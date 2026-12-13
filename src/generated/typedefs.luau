@@ -71,8 +71,21 @@ return (nil :: any) :: defineConfig
 
 const validateTypes = require("../validateTypes")
 
-export type Environment = "roblox" | "roblox_server" | "lune" | "lute" | "seal" | "zune" | "luau"
+--- `portable` is the current name of `luau` (embr 1.0.0-rc.6+)
+export type Environment = "roblox" | "roblox_server" | "lune" | "lute" | "seal" | "zune" | "luau" | "portable"
 export type Language = "luau" | "alloy" | "loom" | "luwu"
+
+--- Version requirements for the runtime and language, e.g. `{ lune = ">=0.9.0" }`. A mismatch only warns.
+export type Requires = {
+	lune: string?,
+	lute: string?,
+	seal: string?,
+	zune: string?,
+	luau: string?,
+	alloy: string?,
+	loom: string?,
+	luwu: string?,
+}
 
 export type Target = {
 	--- The runtime the package targets.
@@ -85,15 +98,115 @@ export type Target = {
 	includes: { string }?,
 	--- Paths subtracted from the publish selection.
 	excludes: { string }?,
+	--- `.d.luau` paths, folders or globs. Defaults to every `.d.luau`, up to ten.
+	definitions: { string }?,
+	--- Runtime and language version requirements.
+	requires: Requires?,
 	--- Globs that make this a workspace root.
 	workspace: { string }?,
 }
 
+-- Dependency specifiers. Every form also takes `target` (an `Environment`), `entry`, `features` and
+-- `default_features` (written as `default-features`).
 export type Specifier =
-	-- Registry (`target` is an `Environment`)
-	| { name: string, version: string, index: string?, target: string?, entry: string? }
+	-- Registry
+	| {
+		name: string,
+		version: string,
+		--- A channel to follow. Packages with channel dependencies can't be published.
+		channel: string?,
+		index: string?,
+		--- Access key of an unlisted package (32 lowercase hex characters).
+		key: string?,
+		--- Skipped with a notice when it doesn't resolve.
+		optional: boolean?,
+		target: string?,
+		entry: string?,
+		features: { string }?,
+		default_features: boolean?,
+	}
+	-- Registry, following a channel
+	| {
+		name: string,
+		channel: string,
+		version: string?,
+		index: string?,
+		key: string?,
+		optional: boolean?,
+		target: string?,
+		entry: string?,
+		features: { string }?,
+		default_features: boolean?,
+	}
 	-- Workspace member
-	| { workspace: string, version: string }
+	| {
+		workspace: string,
+		version: string?,
+		target: string?,
+		entry: string?,
+		features: { string }?,
+		default_features: boolean?,
+	}
+	-- Inherited from the workspace root's `workspace.dependencies`
+	| {
+		workspace: true,
+		optional: boolean?,
+		target: string?,
+		entry: string?,
+		features: { string }?,
+		default_features: boolean?,
+	}
+	-- Path
+	| {
+		path: string,
+		name: string?,
+		version: string?,
+		index: string?,
+		target: string?,
+		entry: string?,
+		features: { string }?,
+		default_features: boolean?,
+	}
+	-- Git (at most one of `rev`, `tag` and `branch`; none means the default branch)
+	| {
+		git: string,
+		rev: string?,
+		tag: string?,
+		branch: string?,
+		name: string?,
+		version: string?,
+		index: string?,
+		target: string?,
+		entry: string?,
+		features: { string }?,
+		default_features: boolean?,
+	}
+
+--[[
+	Editor shape: every specifier form as one record. Dependency fields are typed `Validate<..., Dependencies> |
+	DependenciesShape`: the validator checks against the precise union above, while the shape only guides inference
+	and autocomplete. A union of record forms in the shape would be walked for every dependency, which makes a full
+	manifest too complex to type check.
+]]
+type SpecifierShape = {
+	name: string?,
+	workspace: (string | true)?,
+	path: string?,
+	git: string?,
+	rev: string?,
+	tag: string?,
+	branch: string?,
+	version: string?,
+	channel: string?,
+	index: string?,
+	key: string?,
+	optional: boolean?,
+	target: string?,
+	entry: string?,
+	features: { string }?,
+	default_features: boolean?,
+}
+type DependenciesShape = { [string]: SpecifierShape }
 
 export type Dependencies = { [string]: Specifier }
 
@@ -134,8 +247,20 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.ValidateBasic<DefinedManifest, "ember.repository", string?>
 		| validateTypes.LiteralString?,
 
+	--- An http:// or https:// URL, at most 256 characters.
+	read homepage:
+		| validateTypes.ValidateBasic<DefinedManifest, "ember.homepage", string?>
+		| validateTypes.LiteralString?,
+
 	--- Path to a `.png`, `.jpg`, `.webp` or `.gif` logo, at most 512 KiB.
 	read logo: validateTypes.ValidateBasic<DefinedManifest, "ember.logo", string?> | validateTypes.LiteralString?,
+
+	--- Set on first publish; afterwards it must match or be absent. Defaults to `public`.
+	read visibility:
+		| validateTypes.ValidateBasic<DefinedManifest, "ember.visibility", "public" | "unlisted" | "private"?>
+		| "public"
+		| "unlisted"
+		| "private"?,
 
 	--- Prevents publishing to Ember. Overrides the base `publish`.
 	read private:
@@ -148,8 +273,12 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.ValidateBasic<DefinedManifest, "ember.rewriteRequires", boolean?>
 		| validateTypes.LiteralBoolean?,
 
-	--- The package's runtime, language, entry point and publish file selection.
-	read target: validateTypes.ValidateRequired<DefinedManifest, "ember.target", Target> | Target,
+	--- The package's runtime, language, entry point and publish file selection. A list (written as `[[target]]`)
+	--- publishes several targets; the first is the project's own.
+	read target:
+		| validateTypes.ValidateRequired<DefinedManifest, "ember.target", Target | { Target }>
+		| Target
+		| { Target },
 
 	--- Named indices. `default` overrides Ember's registry for dependencies that name no index.
 	read indices:
@@ -158,7 +287,68 @@ export type Manifest<DefinedManifest> = {
 
 	read dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "ember.dependencies", Dependencies?>
-		| Dependencies?,
+		| DependenciesShape?,
+
+	--- Installed only for this project. Written as `dev-dependencies`.
+	read dev_dependencies:
+		| validateTypes.ValidateBasic<DefinedManifest, "ember.dev_dependencies", Dependencies?>
+		| DependenciesShape?,
+
+	--- Never installed; linked to the consumer's copy. Written as `peer-dependencies`.
+	read peer_dependencies:
+		| validateTypes.ValidateBasic<DefinedManifest, "ember.peer_dependencies", Dependencies?>
+		| DependenciesShape?,
+
+	--- Feature names to lists of dependency aliases and other features to turn on, e.g.
+	--- `{ default = { "Fmt" }, debug = {} }`. `default` is on by default.
+	--- (Checked when publishing, not in the editor.)
+	read features: any,
+
+	--- File features, by feature name: `{ entry = "src/extras.luau", files = { "src/extras/**" } }`. Each needs a
+	--- matching `features` entry. Written as `feature-files`.
+	--- (Checked when publishing, not in the editor.)
+	read feature_files: any,
+
+	--- Replaces dependencies of dependencies: dependency paths (aliases joined by '.', several joined by ',') to a
+	--- specifier, or the alias of a dependency whose specifier to use, e.g. `["Traits.Promise"] = "Promise"`. Root
+	--- manifest only.
+	--- (Checked when publishing, not in the editor.)
+	read overrides: any,
+
+	--- `scope/name@version` to a patch file, written by `embr patch commit`. Root manifest only.
+	--- (Checked when publishing, not in the editor.)
+	read patches: any,
+
+	--- Also publish to other managers: `wally` and `pesde` take `true` or `{ name: string?, index: string? }`,
+	--- `forest` takes `true`.
+	--- (Checked when publishing, not in the editor.)
+	read mirrors: any,
+
+	--- Workspace root settings: `{ dependencies = { ... } }`, which members inherit with `{ workspace = true }`.
+	--- (Checked when publishing, not in the editor.)
+	read workspace: any,
+
+	--- Tool alias to `owner/repo@version`, `ember:scope/name@version` or `npm:package@version`.
+	--- (Checked when publishing, not in the editor.)
+	read tools: any,
+
+	--- Commands run with `embr run <name>`: a shell string, or a list run at once.
+	--- (Checked when publishing, not in the editor.)
+	read scripts: any,
+
+	--- The place `embr studio open` opens: `universe` and `place` (positive integers) or `file` (`.rbxl`/`.rbxlx`).
+	--- Also `sync` (`"azul"` or `"rojo"`), `sync_dir`, `roblox_packages` and `server_packages`.
+	--- (Checked when publishing, not in the editor.)
+	read studio: any,
+
+	--- Install settings: `requires` (`"string"` or `"instance"`), `aliases`, `definition_files`, and
+	--- `<environment>_packages_out` folders (e.g. `roblox_packages_out = "Packages"`).
+	--- (Checked when publishing, not in the editor.)
+	read config: any,
+
+	--- Syntax highlighting rules for the package page: `{ rules = { { languages, type, words or match, before? } } }`.
+	--- (Checked when publishing, not in the editor.)
+	read highlight: any,
 
 	--- (pkgtool) Only publish these targets, passed as `embr publish --target <id>`.
 	read targets: validateTypes.ValidateBasic<DefinedManifest, "ember.targets", { string }?> | { string }?,
@@ -185,6 +375,9 @@ export type Visibility = "public" | "private"
 
 export type Dependency = string | { version: string, alias: string? }
 export type Dependencies = { [string]: Dependency }
+
+--- An extra dependency folder, e.g. `DevPackages`. Only the default folder is published.
+export type Mount = { dependencies: Dependencies? }
 
 -- stylua: ignore
 export type Manifest<DefinedManifest> = {
@@ -232,6 +425,21 @@ export type Manifest<DefinedManifest> = {
 	read dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "forest.dependencies", Dependencies?>
 		| Dependencies?,
+
+	--- Extra dependency folders by path relative to `forest.json`, e.g. `ServerPackages`. (Roblox only)
+	read mounts:
+		| validateTypes.ValidateBasic<DefinedManifest, "forest.mounts", { [string]: Mount }?>
+		| { [string]: Mount }?,
+
+	--- `scope/name` to a version range forced onto transitive dependencies. Not published.
+	read overrides:
+		| validateTypes.ValidateBasic<DefinedManifest, "forest.overrides", { [string]: string }?>
+		| { [string]: string }?,
+
+	--- `scope/name` to a range of versions banned from resolution. Not published.
+	read excludes:
+		| validateTypes.ValidateBasic<DefinedManifest, "forest.excludes", { [string]: string }?>
+		| { [string]: string }?,
 
 	--- (pkgtool) Skip publishing to Forest. Overrides the base `publish`. Not written to `forest.json`.
 	read private:
@@ -367,17 +575,29 @@ export type Specifier =
 	| { repo: string, rev: string, path: string? }
 	-- Workspace member
 	| { workspace: string, version: string }
+	-- Local path (not allowed in published packages)
+	| { path: string }
 
 export type Dependencies = { [string]: Specifier }
 
---- A replacement specifier, or the alias of a dependency whose specifier to use
-export type Override = string | Specifier
-
---- Comma-separated dependency paths (aliases joined by '>', e.g. "foo>bar,baz>bar") to their override
-export type Overrides = { [string]: Override }
-
---- Package name (e.g. "acme/foo") to "<version> <target>" (e.g. "1.0.0 luau") to a patch file
-export type Patches = { [string]: { [string]: string } }
+--[[
+	Editor shape: every specifier form as one record. Dependency fields are typed `Validate<..., Dependencies> |
+	DependenciesShape`: the validator checks against the precise union above, while the shape only guides inference
+	and autocomplete. A union of record forms in the shape would be walked for every dependency, which makes a full
+	manifest too complex to type check.
+]]
+type SpecifierShape = {
+	name: string?,
+	wally: string?,
+	repo: string?,
+	rev: string?,
+	path: string?,
+	workspace: string?,
+	version: string?,
+	index: string?,
+	target: string?,
+}
+type DependenciesShape = { [string]: SpecifierShape }
 
 -- stylua: ignore
 export type Manifest<DefinedManifest> = {
@@ -437,6 +657,11 @@ export type Manifest<DefinedManifest> = {
 	--- Globs of files to publish. Unmatched files are not published.
 	read includes: validateTypes.ValidateBasic<DefinedManifest, "pesde.includes", { string }?> | { string }?,
 
+	--- Globs of the workspace's member packages.
+	read workspace_members:
+		| validateTypes.ValidateBasic<DefinedManifest, "pesde.workspace_members", { string }?>
+		| { string }?,
+
 	--- The package's target environment and entry points.
 	read target: validateTypes.ValidateRequired<DefinedManifest, "pesde.target", Target> | Target,
 
@@ -467,21 +692,25 @@ export type Manifest<DefinedManifest> = {
 
 	read dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.dependencies", Dependencies?>
-		| Dependencies?,
+		| DependenciesShape?,
 
 	read dev_dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.dev_dependencies", Dependencies?>
-		| Dependencies?,
+		| DependenciesShape?,
 
 	read peer_dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "pesde.peer_dependencies", Dependencies?>
-		| Dependencies?,
+		| DependenciesShape?,
 
-	--- Replaces dependencies of dependencies, e.g. `["foo>bar"] = { name = "acme/bar", version = "2.0.0" }`.
-	read overrides: validateTypes.ValidateBasic<DefinedManifest, "pesde.overrides", Overrides?> | Overrides?,
+	--- Replaces dependencies of dependencies: comma-separated dependency paths (aliases joined by '>') to a specifier,
+	--- or the alias of a dependency whose specifier to use, e.g. `["foo>bar"] = { name = "acme/bar", version = "2.0.0" }`.
+	--- (Checked when publishing, not in the editor.)
+	read overrides: any,
 
-	--- Patch files applied to dependencies, generated with `pesde patch`.
-	read patches: validateTypes.ValidateBasic<DefinedManifest, "pesde.patches", Patches?> | Patches?,
+	--- Patch files applied to dependencies, generated with `pesde patch`: package name to `"<version> <target>"` to a
+	--- patch file, e.g. `["acme/foo"] = { ["1.0.0 luau"] = "patches/acme+foo-1.0.0+luau.patch" }`.
+	--- (Checked when publishing, not in the editor.)
+	read patches: any,
 
 	--- (pkgtool) The index to publish to, passed as `pesde publish --index`. Defaults to `default`.
 	read index: validateTypes.ValidateBasic<DefinedManifest, "pesde.index", string?> | validateTypes.LiteralString?,
@@ -499,6 +728,8 @@ return nil
 ]]
 
 const validateTypes = require("../validateTypes")
+
+export type Place = { shared_packages: string?, server_packages: string? }
 
 -- stylua: ignore
 export type Manifest<DefinedManifest> = {
@@ -529,9 +760,10 @@ export type Manifest<DefinedManifest> = {
 		| { string }?,
 
 	read realm:
-		| validateTypes.ValidateBasic<DefinedManifest, "wally.realm", "server" | "shared"?>
+		| validateTypes.ValidateBasic<DefinedManifest, "wally.realm", "server" | "shared" | "dev"?>
 		| "server"
-		| "shared"?,
+		| "shared"
+		| "dev"?,
 
 	read registry:
 		| validateTypes.ValidateBasic<DefinedManifest, "wally.registry", string?>
@@ -572,6 +804,12 @@ export type Manifest<DefinedManifest> = {
 	read rewriteRequires:
 		| validateTypes.ValidateBasic<DefinedManifest, "wally.rewriteRequires", boolean?>
 		| validateTypes.LiteralBoolean?,
+
+	--- Where the packages folders are in the DataModel, e.g. `game.ReplicatedStorage.Packages`. Only read in the root
+	--- project. Written as `shared-packages` and `server-packages`.
+	read place:
+		| validateTypes.ValidateBasic<DefinedManifest, "wally.place", Place?>
+		| Place?,
 
 	read dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "wally.dependencies", { [string]: string }?>
@@ -788,6 +1026,25 @@ export type ValidateVersion<Manifest, Property = "version", Optional = false> = 
 >
 
 --[[
+	Returns `ty` without `nil`. A property written in a table literal is never nil, but contextual typing can still give
+	it an optional type (e.g. `name: string?` from an editor shape), which must not fail a required property.
+]]
+type function present(ty: type): type
+	if ty.tag ~= "union" then
+		return ty
+	end
+
+	const kept: { type } = {}
+	for _, component in ty:components() do
+		if component.tag ~= "nil" then
+			table.insert(kept, component)
+		end
+	end
+
+	return if #kept == 1 then kept[1] else types.unionof(table.unpack(kept))
+end
+
+--[[
 	Structural check of `input` against `shape`, appending messages for every mismatch to `errors`.
 
 	Unlike `issubtypeof`, a table missing an optional property is accepted (the property reads as `nil`), unknown
@@ -841,6 +1098,43 @@ type function checkShape(path: string, input: type, shape: type, errors: { strin
 			return checkShape(path, input, tableComponents[1], errors)
 		end
 
+		-- So does a single candidate of the input's shape, a record or an array (e.g. `Target | { Target }`)
+		if inputTag == "table" then
+			const inputIsRecord = next(input:properties()) ~= nil
+			local sameShape: type? = nil
+			local count = 0
+			for _, component in tableComponents do
+				if (next(component:properties()) ~= nil) == inputIsRecord then
+					sameShape = component
+					count += 1
+				end
+			end
+
+			if count == 1 then
+				return checkShape(path, input, sameShape :: type, errors)
+			end
+
+			-- Several forms (e.g. dependency specifiers): report the mismatch, then the errors of the closest form
+			local closest: { string }? = nil
+			for _, component in tableComponents do
+				if (next(component:properties()) ~= nil) ~= inputIsRecord then
+					continue
+				end
+
+				const componentErrors: { string } = {}
+				checkShape(path, input, component, componentErrors)
+				if closest == nil or #componentErrors < #closest then
+					closest = componentErrors
+				end
+			end
+
+			mismatch()
+			for _, message in closest or {} do
+				table.insert(errors, `  closest match: {message}`)
+			end
+			return false
+		end
+
 		return mismatch()
 	end
 
@@ -851,7 +1145,8 @@ type function checkShape(path: string, input: type, shape: type, errors: { strin
 		-- Declared properties, missing ones read as nil
 		for key, rw in shape:properties() do
 			const expected = (rw.read or rw.write) :: type
-			const actual = input:readproperty(key) or types.singleton(nil)
+			const property = input:readproperty(key)
+			const actual = if property then present(property) else types.singleton(nil)
 			if not checkShape(`{path}.{key:value()}`, actual, expected, errors) then
 				ok = false
 			end
@@ -870,7 +1165,7 @@ type function checkShape(path: string, input: type, shape: type, errors: { strin
 			elseif not key:issubtypeof(shapeIndexer.index) then
 				table.insert(errors, `Property "{keyName}" key expected to be '{shapeIndexer.index}'`)
 				ok = false
-			elseif not checkShape(keyName, (rw.read or rw.write) :: type, shapeIndexer.result, errors) then
+			elseif not checkShape(keyName, present((rw.read or rw.write) :: type), shapeIndexer.result, errors) then
 				ok = false
 			end
 		end

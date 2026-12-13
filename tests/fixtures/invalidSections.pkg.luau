@@ -14,8 +14,10 @@ return defineConfig({
 	devManager = "npm",
 
 	wally = {
-		-- expect: Property "wally.realm" expected to be '("server" | "shared")?', got '"client"' instead
+		-- expect: Property "wally.realm" expected to be '("dev" | "server" | "shared")?', got '"client"' instead
 		realm = "client",
+		-- expect: Property "wally.place.shared-packages" is not a known property of "wally.place"
+		place = { ["shared-packages"] = "game.ReplicatedStorage.Packages" },
 		-- expect: Property "wally.dependencies.Promise" expected to be 'string', got 'number' instead
 		dependencies = { Promise = 4 },
 		-- expect: Property "wally.include" requires property "wally.exclude" to be set.
@@ -38,8 +40,12 @@ return defineConfig({
 	ember = {
 		-- expect: Property "ember.description" is mutually exclusive with property "description".
 		description = "dup",
-		-- expect: Property "ember.target.language" expected to be '("alloy" | "loom" | "luau" | "luwu")?', got '"typescript"' instead
+		-- expect: Property "ember.target.language" expected to be '("alloy" | "loom" | "luau" | "luwu")?', got
 		target = { environment = "lute", language = "typescript" },
+		-- expect: Property "ember.dev_dependencies.Ui.tag" expected to be 'string?', got 'number' instead
+		dev_dependencies = { Ui = { git = "https://github.com/acme/ui", tag = 1 } },
+		-- expect: Property "ember.visibility" expected to be '("private" | "public" | "unlisted")?', got '"hidden"' instead
+		visibility = "hidden",
 		-- expect: Property "ember.authors" entry expected to match pattern "GitHub username", got "Jane Doe" instead.
 		authors = { "averlyst", "Jane Doe" },
 	},
@@ -49,6 +55,8 @@ return defineConfig({
 		platform = "studio",
 		-- expect: Property "forest.visibility" expected to be '("private" | "public")?', got '"secret"' instead
 		visibility = "secret",
+		-- expect: Property "forest.mounts.DevPackages.packages" is not a known property of "forest.mounts.DevPackages"
+		mounts = { DevPackages = { packages = {} } },
 		-- expect: Must have 3 numeric identifiers in the form MAJOR.MINOR.PATCH
 		-- expect: Property "forest.version" is mutually exclusive with property "version".
 		version = "1.0",

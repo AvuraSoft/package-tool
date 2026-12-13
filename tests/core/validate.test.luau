@@ -30,7 +30,7 @@ end
 
 test.suite("validate", function(suite)
 	suite:case("accepts the fixtures that type check", function(assert)
-		for _, file in { "default.pkg.luau", "tests/fixtures/validAll.pkg.luau" } do
+		for _, file in { "default.pkg.luau", "tests/fixtures/validAll.pkg.luau", "tests/fixtures/validEmber.pkg.luau" } do
 			const report = validate.validate(loader.load(file))
 			assert.eq(report.errors, {}, file)
 		end
@@ -86,7 +86,7 @@ test.suite("validate", function(suite)
 			pesde = { name = "averis/my-lib", target = { environment = "lute" } },
 			forest = { platform = "studio", packagesDir = "1pkgs" },
 		}))
-		assert.strContains(errors, 'Property "wally.realm" expected to be "server" | "shared", got "client"')
+		assert.strContains(errors, 'Property "wally.realm" expected to be "server" | "shared" | "dev", got "client"')
 		assert.strContains(errors, 'Property "pesde.name" expected to match pattern snake_scope/snake_name')
 		assert.strContains(errors, 'Property "pesde.target.environment" expected to be')
 		assert.strContains(errors, 'Property "forest.platform" expected to be "roblox" | "uefn", got "studio"')
@@ -134,6 +134,137 @@ test.suite("validate", function(suite)
 			ember = { target = { environment = "luau" }, description = string.rep("a", 201) },
 		}))
 		assert.strContains(errors, 'Property "ember.description" must be at most 200 characters, got 201')
+	end)
+
+	suite:case("accepts every Ember dependency form", function(assert)
+		const errors = errorsOf(manifest({
+			ember = {
+				target = { environment = "portable" },
+				dependencies = {
+					registry = { name = "a/b", version = "^1", key = string.rep("0f", 16), optional = true },
+					channel = { name = "a/c", channel = "beta" },
+					member = { workspace = "a/d" },
+					inherited = { workspace = true, features = { "fast" }, default_features = false },
+					path = { path = "../e", version = "^1" },
+					git = { git = "git@github.com:a/f.git", branch = "main", version = "^1" },
+				},
+			},
+		}))
+		assert.eq(errors, "")
+	end)
+
+	suite:case("checks Ember fields", function(assert)
+		const errors = errorsOf(manifest({
+			ember = {
+				target = { { environment = "lute" }, { environment = "web" } },
+				homepage = "averis.dev",
+				logo = "logo.svg",
+				visibility = "hidden",
+				dependencies = {
+					bad = { name = "a/b", version = "^1", key = "ABC" },
+					git = { git = "http://example.com/repo", tag = "v1" },
+					member = { workspace = false },
+				},
+				features = { ["-bad"] = {} },
+				feature_files = { default = { entry = "x", files = {} } },
+				overrides = { Promise = "Promise" },
+				patches = { ["a/b"] = "p.patch" },
+				tools = { embr = "rojo-rbx/rojo@7.7.0", rojo = "rojo-rbx/rojo" },
+				scripts = { build = {} },
+				studio = { universe = 1.5, place = 0, file = "game.rbxm" },
+				config = { requires = "path" },
+				highlight = { rules = {} },
+			},
+		}))
+		assert.strContains(errors, 'closest match: Property "ember.target[2].environment" expected to be')
+		assert.strContains(errors, 'Property "ember.homepage" expected to be an http:// or https:// URL')
+		assert.strContains(errors, 'Property "ember.logo" expected to be a .png')
+		assert.strContains(errors, 'Property "ember.visibility" expected to be "public" | "unlisted" | "private"')
+		assert.strContains(errors, 'closest match: Property "ember.dependencies.bad.key" expected to be 32 lowercase')
+		assert.strContains(errors, 'closest match: Property "ember.dependencies.git.git" expected to be an https://')
+		assert.strContains(errors, 'Property "ember.dependencies.member" expected to be Ember dependency specifier')
+		assert.strContains(errors, 'Property "ember.features" key "-bad" expected to be a feature name')
+		assert.strContains(errors, 'Property "ember.feature_files" key "default" cannot be "default"')
+		assert.strContains(errors, 'Property "ember.overrides" key "Promise" expected to be a dependency path')
+		assert.strContains(errors, 'Property "ember.patches" key "a/b" expected to be scope/name@version')
+		assert.strContains(errors, 'Property "ember.tools" key "embr" is reserved by Ember')
+		assert.strContains(errors, 'Property "ember.tools.rojo" expected to be owner/repo@version')
+		assert.strContains(errors, 'Property "ember.scripts.build" expected to be string | { string }')
+		assert.strContains(errors, 'Property "ember.studio.universe" expected to be an integer, got 1.5')
+		assert.strContains(errors, 'Property "ember.studio.place" must be at least 1, got 0')
+		assert.strContains(errors, 'Property "ember.studio.file" expected to be a .rbxl or .rbxlx file')
+		assert.strContains(errors, 'Property "ember.config.requires" expected to be "string" | "instance"')
+		assert.strContains(errors, 'Property "ember.highlight.rules" must have at least 1 item(s), got 0')
+	end)
+
+	suite:case("checks Ember rules spanning several fields", function(assert)
+		const errors = errorsOf(manifest({
+			ember = {
+				target = { { environment = "roblox" }, { environment = "roblox", language = "luau" } },
+				dependencies = { ui = { git = "https://github.com/a/ui", tag = "v1", branch = "main" } },
+				feature_files = { extras = { entry = "x", files = { "y" } } },
+				studio = { universe = 1, file = "game.rbxl" },
+				highlight = { rules = { { languages = { "luau" }, type = "keyword" } } },
+			},
+		}))
+		assert.strContains(errors, 'Property "ember.target[2]" repeats the target "roblox"')
+		assert.strContains(errors, 'Property "ember.dependencies.ui" may set only one of rev, tag and branch')
+		assert.strContains(
+			errors,
+			'Property "ember.feature_files.extras" needs a matching "ember.features.extras" entry'
+		)
+		assert.strContains(errors, 'Property "ember.studio" must set universe and place together')
+		assert.strContains(errors, 'Property "ember.studio" sets file, which excludes universe and place')
+		assert.strContains(errors, 'Property "ember.highlight.rules[1]" must set exactly one of words and match')
+		assert.eq(
+			errorsOf(manifest({
+				ember = { target = { { environment = "roblox" }, { environment = "roblox", language = "alloy" } } },
+			})),
+			""
+		)
+	end)
+
+	suite:case("warns about dependencies that block publishing", function(assert)
+		const m = manifest({
+			pesde = { target = { environment = "luau" }, dev_dependencies = { tools = { path = "../tools" } } },
+			ember = {
+				target = { environment = "luau" },
+				dependencies = { lib = { path = "../lib" }, beta = { name = "a/b", channel = "beta" } },
+				dev_dependencies = { tools = { path = "../tools" } },
+			},
+		})
+		const warnings = warningsOf(m)
+		assert.strContains(warnings, 'Property "pesde.dev_dependencies.tools" is a path dependency; pesde refuses')
+		assert.strContains(warnings, 'Property "ember.dependencies.lib" is a path or Git dependency without a version')
+		assert.strContains(warnings, 'Property "ember.dependencies.beta" follows a channel')
+		assert.strNotContains(warnings, "ember.dev_dependencies.tools")
+
+		m.publish = false
+		assert.strNotContains(warningsOf(m), "refuses")
+	end)
+
+	suite:case("checks Wally place and Forest mounts", function(assert)
+		const errors = errorsOf(manifest({
+			wally = { realm = "dev", place = { shared_packages = 1 } },
+			forest = {
+				platform = "uefn",
+				mounts = { ["../Out"] = {}, ["Dev/1st"] = {}, Dev = { dependencies = { bad = "^1" } } },
+				overrides = { bad = "^1" },
+			},
+		}))
+		assert.strNotContains(errors, '"wally.realm"')
+		assert.strContains(errors, 'Property "wally.place.shared_packages" expected to be string, got 1')
+		assert.strContains(errors, 'Property "forest.mounts" key "../Out" expected to be a relative folder path')
+		assert.strContains(
+			errors,
+			'Property "forest.mounts" key "Dev/1st" expected its last folder to start with a letter'
+		)
+		assert.strContains(errors, 'Property "forest.mounts.Dev.dependencies" key expected to match pattern scope/name')
+		assert.strContains(errors, 'Property "forest.overrides" key expected to match pattern scope/name, got "bad"')
+		assert.strContains(
+			errorsOf(manifest({ forest = { platform = "uefn", mounts = { Dev = {} } } })),
+			'Property "forest.mounts" is Roblox only'
+		)
 	end)
 
 	suite:case("does not treat section overrides as errors", function(assert)

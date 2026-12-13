@@ -23,13 +23,15 @@
 	  `"$path": "src"`, the link is where `src/../dep` would be. Wally installs are Roblox only.
 	* pesde: `<package root>/<environment>_packages/dep` (`luau_packages`, `roblox_packages`, ...).
 	* Ember: `<package root>/packages/<environment>/dep`, the environment being the dependency's `target` when it has
-	  one, otherwise the package's.
+	  one, otherwise the package's (its first target, for a target list). Per Ember's `[config]` docs, `roblox_server`
+	  installs to `packages/server`, `portable` (formerly `luau`) to `packages/luau` (`packages/luwu` in a Luwu
+	  project), and `config.<environment>_packages_out` moves a folder.
 	* Forest: not checked, so not supported.
 
 	A relative require counts from the requiring file: `./` is the file's own folder, except in an `init.luau`, where
 	it's the folder's parent (the module is the folder). Lute and Roblox (through Rojo) agree on this, so one rewritten
 	copy works on both. Only runtime dependencies are rewritten: Wally's `dependencies`, pesde's `dependencies` and
-	`peer_dependencies`, and Ember's `dependencies`. Other aliases (`@self`, `@game`, `@lute/...`, dev dependencies)
+	`peer_dependencies`, and Ember's `dependencies` and `peer_dependencies`. Other aliases (`@self`, `@game`, `@lute/...`, dev dependencies)
 	are left alone. A require of a path inside a dependency (`@weavm/lute`) is an error: links exist only for a
 	package's entry.
 
@@ -109,7 +111,7 @@ export type Plan = {
 const RUNTIME_DEPENDENCIES = table.freeze({
 	wally = { "dependencies" },
 	pesde = { "dependencies", "peer_dependencies" },
-	ember = { "dependencies" },
+	ember = { "dependencies", "peer_dependencies" },
 	forest = {},
 } :: { [CoreTypes.ManagerId]: { string } })
 
@@ -118,6 +120,18 @@ const BUILTIN_ALIASES = table.freeze({ self = true, game = true } :: { [string]:
 
 --- Environments whose packages run on Roblox
 const ROBLOX_ENVIRONMENTS = table.freeze({ roblox = true, roblox_server = true } :: { [string]: boolean })
+
+--- Ember's install folder for each environment: the `config` key that moves it, and its default
+const EMBER_PACKAGE_FOLDERS = table.freeze({
+	roblox = { "roblox_packages_out", "packages/roblox" },
+	roblox_server = { "server_packages_out", "packages/server" },
+	lune = { "lune_packages_out", "packages/lune" },
+	luau = { "luau_packages_out", "packages/luau" },
+	portable = { "luau_packages_out", "packages/luau" },
+	lute = { "lute_packages_out", "packages/lute" },
+	seal = { "seal_packages_out", "packages/seal" },
+	zune = { "zune_packages_out", "packages/zune" },
+} :: { [string]: { string } })
 
 --- File names Rojo syncs as the `.config` ModuleScript Roblox reads aliases from
 const CONFIG_FILES = table.freeze({ [".config.luau"] = true, [".config.lua"] = true } :: { [string]: boolean })
@@ -157,6 +171,18 @@ const function isConfigFile(relativePath: string): boolean
 end
 
 --[[
+	The package's own target: Ember's `target` may be a list, whose first entry is the project's.
+]]
+const function primaryTarget(m: { [string]: any }): { [string]: any }?
+	const target = m.target
+	if type(target) ~= "table" then
+		return nil
+	end
+
+	return if target[1] ~= nil then target[1] else target
+end
+
+--[[
 	Whether the package runs on Roblox, where alias configs shipped in the package take effect.
 ]]
 const function runsOnRoblox(r: Resolved): boolean
@@ -164,8 +190,30 @@ const function runsOnRoblox(r: Resolved): boolean
 		return true
 	end
 
-	const target = r.manifest.target
-	return type(target) == "table" and ROBLOX_ENVIRONMENTS[target.environment] == true
+	const target = primaryTarget(r.manifest)
+	return target ~= nil and ROBLOX_ENVIRONMENTS[target.environment] == true
+end
+
+--[[
+	The folder, relative to the package root, where Ember installs dependencies for `environment`.
+]]
+const function emberPackageFolder(m: { [string]: any }, environment: string, language: string?): string
+	const folder = EMBER_PACKAGE_FOLDERS[environment]
+	if folder == nil then
+		return `packages/{environment}`
+	end
+
+	const config: { [string]: string }? = m.config
+	const configured = if config then config[folder[1]] else nil
+	if configured then
+		return table.concat(segments(configured), "/")
+	end
+
+	if folder[1] == "luau_packages_out" and language == "luwu" then
+		return "packages/luwu"
+	end
+
+	return folder[2]
 end
 
 --[[
@@ -310,12 +358,14 @@ const function layout(r: Resolved, projectTree: string?): (Layout?, string?)
 			return folder
 		end
 	else
-		entryField = "ember.target.main"
-		entry = m.target and m.target.main
-		const environment = m.target.environment
+		const target = primaryTarget(m) :: { [string]: any }
+		entryField = if m.target[1] ~= nil then "ember.target[1].main" else "ember.target.main"
+		entry = target.main
 		linkFolder = function(specifier: any): string
-			const target = if type(specifier) == "table" and specifier.target then specifier.target else environment
-			return `packages/{target}`
+			const environment = if type(specifier) == "table" and specifier.target
+				then specifier.target
+				else target.environment
+			return emberPackageFolder(m, environment, target.language)
 		end
 	end
 

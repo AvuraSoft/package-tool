@@ -8,6 +8,8 @@
 
 const validateTypes = require("../validateTypes")
 
+export type Place = { shared_packages: string?, server_packages: string? }
+
 -- stylua: ignore
 export type Manifest<DefinedManifest> = {
 	read name:
@@ -37,9 +39,10 @@ export type Manifest<DefinedManifest> = {
 		| { string }?,
 
 	read realm:
-		| validateTypes.ValidateBasic<DefinedManifest, "wally.realm", "server" | "shared"?>
+		| validateTypes.ValidateBasic<DefinedManifest, "wally.realm", "server" | "shared" | "dev"?>
 		| "server"
-		| "shared"?,
+		| "shared"
+		| "dev"?,
 
 	read registry:
 		| validateTypes.ValidateBasic<DefinedManifest, "wally.registry", string?>
@@ -80,6 +83,12 @@ export type Manifest<DefinedManifest> = {
 	read rewriteRequires:
 		| validateTypes.ValidateBasic<DefinedManifest, "wally.rewriteRequires", boolean?>
 		| validateTypes.LiteralBoolean?,
+
+	--- Where the packages folders are in the DataModel, e.g. `game.ReplicatedStorage.Packages`. Only read in the root
+	--- project. Written as `shared-packages` and `server-packages`.
+	read place:
+		| validateTypes.ValidateBasic<DefinedManifest, "wally.place", Place?>
+		| Place?,
 
 	read dependencies:
 		| validateTypes.ValidateBasic<DefinedManifest, "wally.dependencies", { [string]: string }?>

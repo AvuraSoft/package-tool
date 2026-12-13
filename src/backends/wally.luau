@@ -57,9 +57,14 @@ const PACKAGE_FIELDS = table.freeze({
 	"exclude",
 })
 
+--- pkgtool field names use '_' where Wally's keys use '-'
+const PLACE_KEYS =
+	table.freeze({ shared_packages = "shared-packages", server_packages = "server-packages" } :: { [string]: string })
+
 const KEY_ORDER = table.freeze({
-	[""] = { "package", "dependencies", "server-dependencies", "dev-dependencies" },
+	[""] = { "package", "place", "dependencies", "server-dependencies", "dev-dependencies" },
 	package = PACKAGE_FIELDS,
+	place = { "shared-packages", "server-packages" },
 } :: { [string]: { string } })
 
 -- Functions --
@@ -99,9 +104,10 @@ const function render(resolved: Types.Resolved, context: Types.RenderContext): s
 	package.registry = package.registry or DEFAULT_REGISTRY
 	package.include, package.exclude = fileLists(m, context)
 
-	-- pkgtool field names use '_', Wally's dependency tables use '-'
+	-- pkgtool field names use '_', Wally's tables use '-'
 	const document = shared.pruneEmpty({
 		package = package,
+		place = if m.place then shared.renameKeys(m.place :: { [string]: any }, PLACE_KEYS) else nil,
 		dependencies = m.dependencies,
 		["server-dependencies"] = m.server_dependencies,
 		["dev-dependencies"] = m.dev_dependencies,
