@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside, Badge, LinkCard, CardGrid } from "@astrojs/starlight/components";
 
-Each section takes **that manager's own manifest fields**, under the same names, dependencies included. For the full list, see each manager's own reference:
+Each section takes **all of that manager's own manifest fields**, under the same names, dependencies included. Keys with a `-` are **written with `_`** instead, so they don't need quoting in Luau (`dev_dependencies` becomes `dev-dependencies`). For the full list, see each manager's own reference:
 
 <CardGrid>
 	<LinkCard title="Wally" description="wally.toml reference" href="https://github.com/UpliftGames/wally#manifest-format" />
@@ -84,14 +84,14 @@ local Signal = require("./luau_packages/signal")
 | --- | --- | --- | --- |
 | Wally | Beside the package's Instance | `./dep` | A `default.project.json` whose tree `$path` is your source folder (e.g. `"src"`) |
 | pesde | `<package>/<environment>_packages/dep` | `./luau_packages/dep` | `target.lib` |
-| Ember | `<package>/packages/<environment>/dep`, using the dependency's `target` if it sets one | `./packages/luau/dep` | `target.main` |
+| Ember | `<package>/packages/<environment>/dep`, using the dependency's `target` if it sets one. `roblox_server` uses `packages/server`, and `config.<environment>_packages_out` moves a folder | `./packages/luau/dep` | `target.main` (the first target's, for a list) |
 | Forest | <Badge text="not supported yet" variant="note" size="small" /> | | Set `forest.rewriteRequires = false` if the base field is on |
 
 #### What's rewritten
 
 | | Rewritten | Left alone |
 | --- | --- | --- |
-| **Requires** | String requires whose alias is a runtime dependency key: Wally's `dependencies`, pesde's `dependencies` and `peer_dependencies`, Ember's `dependencies`. Matched case-insensitively. | Roblox's built-in aliases, `@lute/...`, dev dependencies and anything else |
+| **Requires** | String requires whose alias is a runtime dependency key: Wally's `dependencies`, pesde's and Ember's `dependencies` and `peer_dependencies`. Matched case-insensitively. | Roblox's built-in aliases, `@lute/...`, dev dependencies and anything else |
 | **Files** | Every `.luau` and `.lua` file in the entry module's folder (`src` for `src/init.luau`) and below. That folder can't be the project root. | Config files (`.config.luau`, `.config.lua`) |
 
 Rewritten files stand in for your originals only while the manager runs. Your originals are then **restored**, so nothing you've committed changes. Each rewrite is listed in the output, and you can preview them with `--dry-run`.
@@ -113,7 +113,7 @@ Roblox reads the `.config` ModuleScript closest to a script, so a `.config.luau`
 ## Wally
 
 - `realm` defaults to `"shared"`; `registry` defaults to the public index.
-- Dash-separated keys are **written with underscores**: `server_dependencies`, `dev_dependencies`.
+- Written with underscores: `server_dependencies`, `dev_dependencies`, and `place`'s `shared_packages` and `server_packages`.
 - `wally.toml` is **always packaged**, even if `exclude` or `.gitignore` would drop it, since the registry rejects packages without it.
 - Other managers' manifests and lockfiles (`pesde.toml`, `pesde.lock`, `ember.toml`, `ember.lock`, `forest.json`, `forest-lock.json`) are **always excluded**.
 
@@ -139,16 +139,33 @@ In Wally's globs, `*` **matches across `/`**, just like `**`. Setting `include` 
 | `index` | The index to publish to (passed as `--index`). |
 | `overrides`, `patches` | Written to `pesde.toml` as given. Use `["foo>bar"]` keys for override paths. |
 
-pkgtool also fills in `indices.default`, plus `wally_indices.default` if you have Wally dependencies.
+pkgtool also fills in `indices.default`, plus `wally_indices.default` if you have Wally dependencies. It warns about path dependencies (`{ path = "..." }`), which pesde refuses to publish.
 
 ## Ember
 
 | Field | Notes |
 | --- | --- |
 | `target` <Badge text="required" variant="danger" size="small" /> | |
+| `target` as a list | Written as `[[target]]` tables, one per target. The first is the project's own. |
 | `targets` | Which targets to publish, e.g. `{ "roblox", "lute" }` (passed as `--target`). |
 
-Ember reads `authors` as **GitHub usernames**, so pkgtool warns about entries that don't look like one.
+Written with underscores: `dev_dependencies`, `peer_dependencies`, `feature_files`, the `default_features` dependency key, `studio`'s `sync_dir`, `roblox_packages` and `server_packages`, and `config`'s `<environment>_packages_out` and `definition_files`.
+
+```luau
+ember = {
+	target = { environment = "roblox", main = "src/init.luau" },
+	dev_dependencies = {
+		TestEZ = { name = "roblox/testez", version = "^0.4.1", default_features = false },
+	},
+	config = { roblox_packages_out = "Packages" },
+},
+```
+
+Ember reads `authors` as **GitHub usernames**, so pkgtool warns about entries that don't look like one. It also warns about path and Git dependencies without a `version`, and dependencies that follow a `channel`, since Ember refuses to publish either.
+
+<Aside type="note" title="Workspace inheritance">
+`{ workspace = true }` works for dependencies. pkgtool doesn't support it for `[package]` or `[target]` fields; set those values directly.
+</Aside>
 
 ## Forest
 
@@ -158,3 +175,5 @@ Ember reads `authors` as **GitHub usernames**, so pkgtool warns about entries th
 | `visibility` <Badge text="first publish" variant="caution" size="small" /> | Required on a package's **first publish**. pkgtool warns if it's missing. |
 
 Your `scope/name` is split into Forest's separate `author` and `name` fields.
+
+`mounts`, `overrides` and `excludes` are written as given. They only affect installs in your project, since Forest publishes only the default mount. `mounts` is Roblox only, so it's an error on UEFN.

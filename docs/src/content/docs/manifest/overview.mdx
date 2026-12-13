@@ -49,6 +49,8 @@ return defineConfig({
 
 At runtime, `defineConfig` just returns its argument. What matters is its *type*: with luau-lsp and the new type solver, your editor checks the manifest **as you write it**. pkgtool checks it again when it runs, so a manifest never opened in an editor is still validated.
 
+A few rarely used, project-only fields are **only checked when pkgtool runs**, which keeps large manifests fast to type check: pesde's `overrides` and `patches`, and Ember's `features`, `feature_files`, `overrides`, `patches`, `mirrors`, `workspace`, `tools`, `scripts`, `studio`, `config` and `highlight`. Your editor accepts any value for them, and pkgtool reports problems before writing anything.
+
 <Aside type="tip" title="Editor can't find @pkgtool/config?">
 Run [`pkgtool setup`](../../commands/setup/) from your package's directory, then restart luau-lsp.
 </Aside>
