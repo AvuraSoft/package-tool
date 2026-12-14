@@ -27,6 +27,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed an incorrect wally CI login guide — wally reads `wally.toml` to figure out the registry to log into, but pkgtool writes it during publication. Use wally's `--api` option instead.
+
 ## [0.4.2] - 2026-12-14
 
 ### Changed
