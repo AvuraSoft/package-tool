@@ -9,6 +9,6 @@
 	"luau-lsp.platform.type": "standard",
 	"luau-lsp.sourcemap.enabled": false,
 	"luau-lsp.fflags.override": {
-		"DebugLuauIfLocalSyntax": "True"
+		"LuauExperimentalIfLocalSyntax": "True"
 	}
 }
