@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-14
+
 ### Changed
 
 - `pkgtool init` and the docs now write `defineConfig`'s function as `function(config) ... end :: any`. Luau 0.742 and later (luau-lsp 1.71.0) reject the uncast function against `defineConfig`'s generic type; the manifest is still checked. Add `:: any` to existing manifests.
@@ -127,7 +129,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Wally `include`, keeping `wally.toml` in the package when `exclude` or `.gitignore` would drop it, and pesde `overrides` and `patches`.
 - Release builds for Windows, Linux and macOS that toolchain managers can install.
 
-[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.4.1...HEAD
+[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/AvuraSoft/package-tool/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/AvuraSoft/package-tool/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/AvuraSoft/package-tool/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AvuraSoft/package-tool/compare/v0.2.0...v0.3.0
