@@ -5,7 +5,7 @@
 
 const defineConfig: typeof(require("@pkgtool/config")) = function(a)
 	return a
-end
+end :: any
 
 return defineConfig({
 	name = "averis/my-lib",

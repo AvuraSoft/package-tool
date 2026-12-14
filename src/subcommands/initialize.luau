@@ -45,9 +45,10 @@ const LICENSE_MARKERS: { { string } } = {
 }
 
 const TEMPLATE = [=[
+-- `:: any` keeps the new type solver from rejecting the function itself; the annotation still checks the manifest
 const defineConfig: typeof(require("@pkgtool/config")) = function(config)
 	return config
-end
+end :: any
 
 return defineConfig({
 	name = "%s",

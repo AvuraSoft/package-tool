@@ -484,16 +484,16 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.LiteralString?,
 
 	--- Wally-specific manifest options.
-	read wally: wally.Manifest<DefinedManifest>?,
+	read wally: wally.Manifest<DefinedManifest>? | validateTypes.Absent<DefinedManifest, "wally">,
 
 	--- pesde-specific manifest options.
-	read pesde: pesde.Manifest<DefinedManifest>?,
+	read pesde: pesde.Manifest<DefinedManifest>? | validateTypes.Absent<DefinedManifest, "pesde">,
 
 	--- Ember-specific manifest options (formerly LPM).
-	read ember: ember.Manifest<DefinedManifest>?,
+	read ember: ember.Manifest<DefinedManifest>? | validateTypes.Absent<DefinedManifest, "ember">,
 
 	--- Forest-specific manifest options.
-	read forest: forest.Manifest<DefinedManifest>?,
+	read forest: forest.Manifest<DefinedManifest>? | validateTypes.Absent<DefinedManifest, "forest">,
 }
 
 return nil
@@ -790,6 +790,11 @@ return nil
 
 	Each `Validate*` type reads a property of the manifest by its dot path and returns its type unchanged, so it can be
 	unioned into a field's type.
+
+	A property the manifest leaves out returns `unknown` instead of `nil`; a required one also prints its error. Since
+	Luau 0.744 (luau-lsp 1.71.0), a table without a property only fits `{ read p: T }` when `T` is `unknown`, and
+	`defineConfig`'s generic call doesn't treat the manifest literal as exact, so a `nil` type would reject every
+	omitted field with a second, unreadable error.
 ]]
 
 -- Imports --
@@ -831,6 +836,57 @@ end
 
 export type softIndexPath<T, U> = fnSoftIndexPath<T, U>
 
+--[[
+	Matches `value` against one string literal pattern.
+
+	The pattern helpers are top-level type functions, not locals of `fnValidateStringPattern`: in strict mode, luau-lsp
+	1.71.0 (Luau 0.750) types the result of a call between two nested local functions of a type function as `...never`.
+]]
+type function matchPatternLiteral(value: string, component: type): boolean
+	const tag = component.tag
+	if tag == "nil" then
+		return false
+	end
+	if tag ~= "singleton" then
+		print(`Cannot match non-string literal in argument pattern: {component}`)
+		return false
+	end
+
+	const componentPattern = component:value()
+	if type(componentPattern) ~= "string" then
+		print(`Cannot match non-string literal in argument pattern: {component}`)
+		return false
+	end
+
+	return string.match(value, componentPattern) ~= nil
+end
+
+--[[
+	Matches `value` against a pattern type: a union matches if any member does, an intersection if all do.
+]]
+type function matchPatternType(value: string, patternType: type): boolean
+	const tag = patternType.tag
+	if tag == "union" then
+		for _, comp in patternType:components() do
+			if matchPatternType(value, comp) then
+				return true
+			end
+		end
+
+		return false
+	elseif tag == "intersection" then
+		for _, comp in patternType:components() do
+			if not matchPatternType(value, comp) then
+				return false
+			end
+		end
+
+		return true
+	else
+		return matchPatternLiteral(value, patternType)
+	end
+end
+
 type function fnValidateStringPattern(property: type, str: type, pattern: type, patternName: type): type
 	-- `any` is the documented opt-out
 	if str.tag == "any" or str.tag == "unknown" then
@@ -839,49 +895,7 @@ type function fnValidateStringPattern(property: type, str: type, pattern: type, 
 
 	const patternOptional = types.singleton(nil):issubtypeof(pattern)
 	if patternOptional and str.tag == "nil" then
-		return str
-	end
-
-	const function matchPatternLiteral(value: string, component: type): boolean
-		const tag = component.tag
-		if tag == "nil" then
-			return false
-		end
-		if tag ~= "singleton" then
-			print(`Cannot match non-string literal in argument pattern: {component}`)
-			return false
-		end
-
-		const componentPattern = component:value()
-		if type(componentPattern) ~= "string" then
-			print(`Cannot match non-string literal in argument pattern: {component}`)
-			return false
-		end
-
-		return string.match(value, componentPattern) ~= nil
-	end
-
-	const function matchPatternType(value: string, patternType: type): boolean
-		const tag = patternType.tag
-		if tag == "union" then
-			for _, comp in patternType:components() do
-				if matchPatternType(value, comp) then
-					return true
-				end
-			end
-
-			return false
-		elseif tag == "intersection" then
-			for _, comp in patternType:components() do
-				if not matchPatternType(value, comp) then
-					return false
-				end
-			end
-
-			return true
-		else
-			return matchPatternLiteral(value, patternType)
-		end
+		return types.unknown
 	end
 
 	-- Checks one string literal, `subject` names it in messages
@@ -939,7 +953,7 @@ type function fnValidateStringPattern(property: type, str: type, pattern: type, 
 	end
 
 	checkString(`Property {property}`, str)
-	return str
+	return if str.tag == "nil" then types.unknown else str
 end
 
 --[[
@@ -960,12 +974,15 @@ export type ValidateStringPattern<Manifest, Property, Pattern, PatternName = unk
 type validateVersionMain<Version> = semver.validateVersion<Version>
 
 type function fnValidateVersion(property: type, semver: type, optional: type): type
-	if semver.tag == "any" or semver.tag == "unknown" or (semver.tag == "nil" and optional:value()) then
+	if semver.tag == "any" or semver.tag == "unknown" then
 		return semver
+	end
+	if semver.tag == "nil" and optional:value() then
+		return types.unknown
 	end
 
 	if not expect(property, semver, types.string) then
-		return semver
+		return if semver.tag == "nil" then types.unknown else semver
 	end
 
 	return validateVersionMain(semver)
@@ -1154,7 +1171,7 @@ type function fnValidateBasic(property: type, input: type, toBe: type): type
 		print(table.concat(errors, "\n"))
 	end
 
-	return input
+	return if input.tag == "nil" then types.unknown else input
 end
 
 --[[
@@ -1177,7 +1194,7 @@ end
 type function fnValidateRequired(property: type, input: type, toBe: type, parent: type): type
 	-- Required only once the containing section exists
 	if input.tag == "nil" and parent.tag == "nil" then
-		return input
+		return types.unknown
 	end
 
 	return fnValidateBasic(property, input, toBe)
@@ -1199,8 +1216,11 @@ export type ValidateRequired<Manifest, Property, ToBe> = fnValidateRequired<
 
 type function fnExclusive(property: type, value: type, withProperty: type, withValue: type): type
 	const valueTag = value.tag
-	if valueTag == "any" or valueTag == "unknown" or valueTag == "nil" then
+	if valueTag == "any" or valueTag == "unknown" then
 		return value
+	end
+	if valueTag == "nil" then
+		return types.unknown
 	end
 
 	const withValueTag = withValue.tag
@@ -1227,8 +1247,11 @@ export type Exclusive<Manifest, Property, WithProperty> = fnExclusive<
 
 type function fnRequiresProperty(property: type, value: type, withProperty: type, withValue: type, reason: type): type
 	const valueTag = value.tag
-	if valueTag == "any" or valueTag == "unknown" or valueTag == "nil" then
+	if valueTag == "any" or valueTag == "unknown" then
 		return value
+	end
+	if valueTag == "nil" then
+		return types.unknown
 	end
 
 	if withValue.tag == "nil" then
@@ -1254,6 +1277,18 @@ export type RequiresProperty<Manifest, Property, WithProperty, Reason = unknown>
 	softIndexPath<Manifest, WithProperty>,
 	Reason
 >
+
+type function fnAbsent(value: type): type
+	return if value.tag == "nil" then types.unknown else types.never
+end
+
+--[[
+	`unknown` while `Property` is absent from `Manifest`, `never` once it is set.
+
+	Unioned into an optional field that has no validator (`Section? | Absent<...>`), so the field fits an omitted
+	property without hiding its type from a present one: the plain type still gives table literals their contextual type.
+]]
+export type Absent<Manifest, Property> = fnAbsent<softIndexPath<Manifest, Property>>
 
 export type LiteralString = literals.LiteralString
 export type LiteralBoolean = literals.LiteralBoolean

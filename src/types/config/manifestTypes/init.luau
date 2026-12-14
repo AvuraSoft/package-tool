@@ -69,16 +69,16 @@ export type Manifest<DefinedManifest> = {
 		| validateTypes.LiteralString?,
 
 	--- Wally-specific manifest options.
-	read wally: wally.Manifest<DefinedManifest>?,
+	read wally: wally.Manifest<DefinedManifest>? | validateTypes.Absent<DefinedManifest, "wally">,
 
 	--- pesde-specific manifest options.
-	read pesde: pesde.Manifest<DefinedManifest>?,
+	read pesde: pesde.Manifest<DefinedManifest>? | validateTypes.Absent<DefinedManifest, "pesde">,
 
 	--- Ember-specific manifest options (formerly LPM).
-	read ember: ember.Manifest<DefinedManifest>?,
+	read ember: ember.Manifest<DefinedManifest>? | validateTypes.Absent<DefinedManifest, "ember">,
 
 	--- Forest-specific manifest options.
-	read forest: forest.Manifest<DefinedManifest>?,
+	read forest: forest.Manifest<DefinedManifest>? | validateTypes.Absent<DefinedManifest, "forest">,
 }
 
 return nil
