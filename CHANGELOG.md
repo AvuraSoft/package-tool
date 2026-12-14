@@ -27,6 +27,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- `pkgtool init` and the docs now write `defineConfig`'s function as `function(config) ... end :: any`. Luau 0.742 and later (luau-lsp 1.71.0) reject the uncast function against `defineConfig`'s generic type; the manifest is still checked. Add `:: any` to existing manifests.
+
+### Fixed
+
+- Manifests type check on luau-lsp 1.71.0 (Luau 0.744 and later). Any manifest that left out an optional field, or a whole manager section, was rejected with an unreadable `DefinedManifest & Manifest<DefinedManifest>` error; a missing required field now reports only its own error.
+- `defineConfig`'s pattern checks no longer report a false `...never` type error on luau-lsp 1.71.0 (Luau 0.750).
+
 ## [0.4.1] - 2026-12-14
 
 ### Changed
