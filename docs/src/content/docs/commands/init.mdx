@@ -21,10 +21,11 @@ Gets a project ready for pkgtool in one command:
 
 The starter manifest fills in what it can work out from your project. For example, in a folder named `my-package` with an MIT `LICENSE`, it writes:
 
-```luau title="default.pkg.luau" {6,8} {"Uncomment one per manager":12-30}
+```luau title="default.pkg.luau" {7,9} {"Uncomment one per manager":13-31}
+-- `:: any` keeps the new type solver from rejecting the function itself; the annotation still checks the manifest
 const defineConfig: typeof(require("@pkgtool/config")) = function(config)
 	return config
-end
+end :: any
 
 return defineConfig({
 	name = "your-scope/my-package",

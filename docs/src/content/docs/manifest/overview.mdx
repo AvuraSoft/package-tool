@@ -13,7 +13,7 @@ A single `.pkg.luau` file describes your whole package. It's **plain Luau that r
 -- Boilerplate that gives the table its type, for editor type checking
 const defineConfig: typeof(require("@pkgtool/config")) = function(config)
 	return config
-end
+end :: any
 
 return defineConfig({
 	-- Base fields, shared by every manager

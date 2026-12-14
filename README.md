@@ -73,7 +73,7 @@ pkgtool publish
 ```luau
 const defineConfig: typeof(require("@pkgtool/config")) = function(config)
 	return config
-end
+end :: any
 
 return defineConfig({
 	name = "my-scope/my-package",
