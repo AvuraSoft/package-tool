@@ -26,7 +26,6 @@ const function analyze(file: string): (string, number)
 		"luau-lsp",
 		"analyze",
 		"--platform=standard",
-		"--flag:LuauSolverV2=true",
 		"--settings=.vscode/settings.json",
 		file,
 	})
