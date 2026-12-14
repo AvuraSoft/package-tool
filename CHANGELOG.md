@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-14
+
 ### Fixed
 
 - Fixed an incorrect wally CI login guide — wally reads `wally.toml` to figure out the registry to log into, but pkgtool writes it during publication. Use wally's `--api` option instead.
@@ -133,7 +135,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Wally `include`, keeping `wally.toml` in the package when `exclude` or `.gitignore` would drop it, and pesde `overrides` and `patches`.
 - Release builds for Windows, Linux and macOS that toolchain managers can install.
 
-[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.4.2...HEAD
+[unreleased]: https://github.com/AvuraSoft/package-tool/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/AvuraSoft/package-tool/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/AvuraSoft/package-tool/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/AvuraSoft/package-tool/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/AvuraSoft/package-tool/compare/v0.3.0...v0.4.0
