@@ -30,7 +30,13 @@ end
 
 test.suite("validate", function(suite)
 	suite:case("accepts the fixtures that type check", function(assert)
-		for _, file in { "default.pkg.luau", "tests/fixtures/validAll.pkg.luau", "tests/fixtures/validEmber.pkg.luau" } do
+		const files = {
+			"tests/fixtures/validMinimal.pkg.luau",
+			"tests/fixtures/validAll.pkg.luau",
+			"tests/fixtures/validEmber.pkg.luau",
+		}
+
+		for _, file in files do
 			const report = validate.validate(loader.load(file))
 			assert.eq(report.errors, {}, file)
 		end

@@ -4,7 +4,7 @@
 	Usage, from the repository root:
 		lute run .lute/checkFixtures.luau
 
-	* `default.pkg.luau` and `tests/fixtures/valid*.pkg.luau` must have no type errors.
+	* `tests/fixtures/valid*.pkg.luau` must have no type errors.
 	* `tests/fixtures/invalid*.pkg.luau` must report every message listed on an `-- expect: <message>` line (a substring
 	  match against the checker output).
 
@@ -18,7 +18,7 @@ const stringext = require("@std/stringext")
 
 -- Constants --
 const FIXTURES_DIR = "tests/fixtures"
-const VALID_FILES = { "default.pkg.luau" }
+const VALID_FILES: { string } = {}
 
 -- Functions --
 const function analyze(file: string): (string, number)
