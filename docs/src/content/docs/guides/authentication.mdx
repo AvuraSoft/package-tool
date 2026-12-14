@@ -19,14 +19,16 @@ pkgtool doesn't store any credentials; each manager uses its own login. Managers
 		embr auth login
 		forest login
 		```
+
+		Run `wally login` from a folder that has a `wally.toml`, not from your pkgtool project (see [Logging in to Wally](#logging-in-to-wally)).
 	</TabItem>
 	<TabItem label="In CI" icon="setting">
 		Give each manager a token before running `pkgtool publish`:
 
 		| Manager | How to authenticate |
 		| --- | --- |
-		| Wally | `wally login --token <token>` |
-		| pesde | `pesde auth login --token <token>` |
+		| Wally | `wally login --api https://api.wally.run/ --token <token>` (see below) |
+		| pesde | `pesde auth login --token <token>`, plus `--index <url>` for a custom index (see below) |
 		| Ember | Set `EMBER_TOKEN`, or use GitHub Actions OIDC. |
 		| Forest | Run `forest login` beforehand; tokens can't publish (see below). |
 
@@ -35,7 +37,7 @@ pkgtool doesn't store any credentials; each manager uses its own login. Managers
 		```yaml title=".github/workflows/publish.yml"
 		- name: Publish
 		  run: |
-		    wally login --token "$WALLY_TOKEN"
+		    wally login --api https://api.wally.run/ --token "$WALLY_TOKEN"
 		    pesde auth login --token "$PESDE_TOKEN"
 		    pkgtool publish --skip forest
 		  env:
@@ -47,6 +49,25 @@ pkgtool doesn't store any credentials; each manager uses its own login. Managers
 		Keep tokens in your CI provider's secret store, **never in your workflow file**.
 	</TabItem>
 </Tabs>
+
+## Logging in to Wally
+
+Without `--api`, Wally 0.3.2's `wally login` reads `./wally.toml` to find the registry to log in to, and fails with ``failed to open file `./wally.toml` `` without one. pkgtool writes `wally.toml` only while it publishes, so a pkgtool project has none when you log in.
+
+- **With a token**, pass the registry's API URL with `--api`. Wally then stores the token without reading `wally.toml`.
+- **Interactively**, `wally login` always needs a `wally.toml`, so run it from any folder that has one (another Wally project works). The login applies everywhere.
+
+Wally keeps a login for each registry, under its API URL, and `wally publish` looks it up by that exact URL. For the public index that's `https://api.wally.run/`, **including the trailing slash**: without it the login is stored but never found, and publishing fails with "Authentication is required to publish". If you set a custom `registry` for Wally in your `.pkg.luau` manifest, use the `api` URL from that registry's `config.json` instead.
+
+## Logging in to pesde
+
+pesde keeps a login for each index, under its URL. `pesde auth login` works without a `pesde.toml`, but then it logs in to pesde's own default index (`https://github.com/pesde-pkg/index`, unless you've changed `default_index` in `~/.pesde/config.toml`), not the one in your project.
+
+That's the index pkgtool publishes to by default, so most projects need nothing more. If you publish to a custom index, pass its full URL so the login is stored under it:
+
+```sh
+pesde auth login --index https://github.com/your-org/index --token "$PESDE_TOKEN"
+```
 
 <Aside type="caution" title="Forest and FOREST_TOKEN">
 Forest's API tokens are **read-only** and can't publish. If `FOREST_TOKEN` is set, pkgtool stops before running Forest. Unset it and log in with `forest login` instead.

@@ -4,7 +4,9 @@
 
 	* `realm` defaults to "shared" and `registry` to the public Wally index, since Wally requires both.
 	* Publishing uses the login stored by `wally login`. Wally 0.3.2 has no token flag for `publish`, so CI should run
-	  `wally login --token <token>` first.
+	  `wally login --api https://api.wally.run/ --token <token>` first. Without `--api`, `wally login` reads
+	  `./wally.toml` to find the registry, which fails since `wally.toml` only exists while pkgtool publishes. The API
+	  URL must match the registry's `api` exactly (trailing slash included), since `publish` looks the token up by it.
 	* Installing runs `wally install`, which has no flag to install only what `wally.lock` records.
 	* The dry run lists the files that would be packaged (`wally package --list`).
 	* The `.pkg.luau` manifest and the other managers' manifests and lockfiles (an existing `pesde.toml`, `ember.lock`,
