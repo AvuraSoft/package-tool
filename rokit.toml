@@ -5,8 +5,8 @@
 
 [tools]
 wally = "UpliftGames/wally@0.3.2"
-pesde = "pesde-pkg/pesde@0.7.4+registry.0.2.3"
+pesde = "pesde-pkg/pesde@0.7.6+registry.0.2.4"
 luau-lsp = "JohnnyMorganz/luau-lsp@1.71.0"
-stylua = "JohnnyMorganz/StyLua@2.6.0"
-lute = "luau-lang/lute@1.0.1-nightly.20261120"
-forest-cli = "Forest-Software-LLC/forest-cli@1.16.0"
+stylua = "JohnnyMorganz/StyLua@2.7.0"
+lute = "luau-lang/lute@1.0.1-nightly.20261216"
+forest-cli = "Forest-Software-LLC/forest-cli@1.16.1"
