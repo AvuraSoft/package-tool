@@ -20,7 +20,8 @@
 		{
 			"matchPackageNames": ["@avurasoft/starlight-theme"],
 			"matchUpdateTypes": ["minor", "patch"],
-			"automerge": true
+			"automerge": true,
+			"dependencyDashboardApproval": false
 		}
 	]
 }
